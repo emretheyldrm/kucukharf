@@ -19,7 +19,9 @@
   const YAZININ_YAZARI = bolum.dataset.yazar;
   let sifre = null;
   try { sifre = localStorage.getItem('kh-anahtar'); } catch {}
-  const yetki = () => (sifre ? { authorization: `Bearer ${sifre}` } : {});
+  let yazarId = null;
+  try { yazarId = localStorage.getItem('kh-yazar'); } catch {}
+  const yetki = () => (sifre ? { authorization: `Bearer ${sifre}`, ...(yazarId ? { 'x-yazar': yazarId } : {}) } : {});
 
   let sayi = 0;
   const ozetYaz = () => {
