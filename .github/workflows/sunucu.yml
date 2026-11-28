@@ -1,0 +1,53 @@
+# yorum ve yazı masası sunucusunu cloudflare'e kurar.
+# sunucu/ klasörü ya da ayarlar.mjs değişince kendiliğinden, ilk sefer için elle (actions → sunucu → run workflow) çalışır.
+name: sunucu
+
+on:
+  push:
+    branches: [main]
+    paths: ['sunucu/**', 'ayarlar.mjs', '.github/workflows/sunucu.yml']
+  workflow_dispatch:
+
+jobs:
+  kur:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: sunucu
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+
+      - name: site adresini ve depoyu wrangler.toml'a işle
+        run: |
+          ADRES=$(node -e "import('file://'+require('path').resolve('../ayarlar.mjs')).then(m=>console.log(m.default.adres.replace(/\/?$/,'/')))")
+          KOKEN=$(node -e "console.log(new URL(process.argv[1]).origin)" "$ADRES")
+          sed -i "s#^SITE = .*#SITE = \"$KOKEN\"#; s#^SITE_ADRES = .*#SITE_ADRES = \"$ADRES\"#; s#^GITHUB_REPO = .*#GITHUB_REPO = \"${{ github.repository }}\"#; s#^GITHUB_DAL = .*#GITHUB_DAL = \"${{ github.ref_name }}\"#" wrangler.toml
+
+      - name: veritabanını hazırla
+        run: |
+          npx wrangler d1 create kucukharf-sunucu > /dev/null 2>&1 || true
+          ID=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="kucukharf-sunucu") | .uuid')
+          if [ -z "$ID" ]; then echo "veritabanı bulunamadı; CLOUDFLARE_API_TOKEN'da D1 düzenleme izni var mı?"; exit 1; fi
+          sed -i "s#^database_id = .*#database_id = \"$ID\"#" wrangler.toml
+          npx wrangler d1 execute kucukharf-sunucu --remote --file sema.sql
+
+      - name: sunucuyu yayınla
+        run: npx wrangler deploy
+
+      - name: gizli değerleri yükle
+        env:
+          YONETIM_SIFRESI: ${{ secrets.YONETIM_SIFRESI }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+          YAZI_TOKENI: ${{ secrets.YAZI_TOKENI }}
+        run: |
+          node -e "const e=process.env; require('fs').writeFileSync('gizli.json', JSON.stringify(Object.fromEntries(['YONETIM_SIFRESI','TURNSTILE_SECRET','YAZI_TOKENI'].filter(k=>e[k]).map(k=>[k,e[k]]))))"
+          npx wrangler secret bulk gizli.json
+          rm gizli.json
