@@ -12,6 +12,8 @@
   let anahtar = null;
   try { anahtar = localStorage.getItem('kh-anahtar'); } catch {}
   let ben = null;
+  let secim = null;
+  try { secim = localStorage.getItem('kh-yazar'); } catch {}
   let kirli = false;
 
   const girisLinki = location.hash.match(/^#giris=([\w-]+)$/);
@@ -47,7 +49,7 @@
     try {
       r = await fetch(SUNUCU + yol, {
         method: yontem,
-        headers: { authorization: `Bearer ${anahtar}`, ...(govde ? { 'content-type': 'application/json' } : {}) },
+        headers: { authorization: `Bearer ${anahtar}`, ...(secim ? { 'x-yazar': secim } : {}), ...(govde ? { 'content-type': 'application/json' } : {}) },
         body: govde ? JSON.stringify(govde) : undefined,
       });
     } catch {
@@ -85,8 +87,8 @@
       el(
         'div',
         { sinif: 'metin' },
-        el('p', { sinif: 'masa-not' }, 'burası yazarların masası. editörden aldığın linkle gelirsen kapı kendiliğinden açılır; linkin yoksa editöre yaz (bir çay ısmarlamak işleri hızlandırabilir).'),
-        el('label', { sinif: 'alan' }, el('span', {}, 'giriş anahtarı ya da editör şifresi'), girdi),
+        el('p', { sinif: 'masa-not' }, 'burası yazarların masası. yazar şifresini editörden al (bir çay ısmarlamak işleri hızlandırabilir).'),
+        el('label', { sinif: 'alan' }, el('span', {}, 'yazar şifresi'), girdi),
         el('div', { sinif: 'gonder' }, el('button', { type: 'submit' }, 'giriş yap'), durum)
       )
     );
@@ -96,6 +98,12 @@
   async function girisYap(durum) {
     try {
       ben = await api('/giris', { yontem: 'POST' });
+      if (ben.secim) {
+        try { localStorage.setItem('kh-anahtar', anahtar); } catch {}
+        const liste = ben.yazarlar;
+        ben = null;
+        return yazarSecEkrani(liste);
+      }
       try { localStorage.setItem('kh-anahtar', anahtar); } catch {}
       yonlendir();
     } catch (e) {
@@ -104,9 +112,27 @@
       else girisEkrani('giriş linki geçersiz ya da süresi dolmuş. editörden yenisini iste.');
     }
   }
-
+  function yazarSecEkrani(liste) {
+    const sec = (y) => {
+      secim = y.id;
+      try { localStorage.setItem('kh-yazar', y.id); } catch {}
+      girisYap(null);
+    };
+    goster(
+      satir(
+        'kimsin?',
+        el('div', { sinif: 'yazar-secimi' },
+           liste.map((y) => el('button', { type: 'button', sinif: 'ikincil', onclick: () => sec(y) }, y.ad)),
+           el('p', { sinif: 'masa-not' }, liste.length ? 'adın listede yoksa editöre yaz; yazarları o ekliyor.' : 'listede henüz yazar yok. editörden seni eklemesini iste.')
+           ),
+        'masa-alan'
+        )
+      );
+  }
+  
   function cikis(mesaj = 'çıkış yapıldı. kalem bırakıldı.') {
-    try { localStorage.removeItem('kh-anahtar'); } catch {}
+    try { localStorage.removeItem('kh-anahtar'); localStorage.removeItem('kh-yazar'); } catch {}
+    secim = null;
     anahtar = null;
     ben = null;
     history.replaceState(null, '', location.pathname);
@@ -128,6 +154,7 @@
           oge('yazılarım', 'yazilar'),
           oge('yorumlar', 'yorumlar'),
           ben.rol === 'editor' && oge('yazarlar', 'yazarlar'),
+          ben.ortak && el('li', {}, el('button', { type: 'button', sinif: 'yorum-sil', onclick: () => { secim = null; try { localStorage.removeItem('kh-yazar'); } catch {} girisYap(null); } }, 'ben değilim')),
           el('li', { sinif: 'ayrik' }, el('button', { type: 'button', sinif: 'yorum-sil', onclick: () => cikis() }, 'çıkış yap'))
         )
       ),
