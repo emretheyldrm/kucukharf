@@ -87,7 +87,7 @@
       el(
         'div',
         { sinif: 'metin' },
-        el('p', { sinif: 'masa-not' }, 'burası yazarların masası. yazar şifresini editörden al (bir çay ısmarlamak işleri hızlandırabilir).'),
+        el('p', { sinif: 'masa-not' }, 'burası yazarların masası. yazar şifresini editörden al (bir kahve ısmarlamak işleri hızlandırabilir).'),
         el('label', { sinif: 'alan' }, el('span', {}, 'yazar şifresi'), girdi),
         el('div', { sinif: 'gonder' }, el('button', { type: 'submit' }, 'giriş yap'), durum)
       )
