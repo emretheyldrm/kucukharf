@@ -352,3 +352,15 @@ button.ikincil:hover { background: color-mix(in srgb, var(--kalem) 8%, transpare
   .sayfa { max-width: none; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* --- kenar notları daha okunur; ışığı aç / kapat düğmesi --- */
+:root { --kenar-yazi: #464a58; --kenar: 12rem; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --kenar-yazi: #c3c6d2; } }
+:root[data-theme="dark"] { --kenar-yazi: #c3c6d2; }
+.kenar:not(.yil-no) { color: var(--kenar-yazi); font-size: 0.95em; line-height: 1.5; }
+.kenar a { text-decoration-color: color-mix(in srgb, var(--kenar-yazi) 45%, transparent); }
+.ust-kenar .slogan { display: block; }
+.ust-kucuk .slogan { display: none; }
+.tema-dugmesi { display: block; margin: 0.4em 0 0 auto; padding: 0; background: none; color: inherit; font: inherit; font-style: italic; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--kenar-yazi) 45%, transparent); text-underline-offset: 0.18em; cursor: pointer; }
+.tema-dugmesi:hover { background: none; color: var(--kalem); }
+@media (max-width: 760px) { .ust-kenar { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; } .tema-dugmesi { margin: 0; } .kenar .yazar { margin-right: 0; } .kenar time + .yazar::before { content: ", "; display: inline-block; white-space: pre; color: var(--kenar-yazi); } }
