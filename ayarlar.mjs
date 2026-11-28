@@ -12,8 +12,8 @@ export default {
   // kendi alan adını bağladıysan buraya yaz (örn. 'kucukharf.com'), yoksa boş bırak
   alanAdi: '',
 
-  // üst menüde görünecek etiketler ve sıraları. yazısı olmayan etiket menüde gizlenir.
-  etiketler: ['hikaye', 'şiir', 'düşünsel', 'günlüksel', 'foto', 'fantastik'],
+  // üst menüdeki kategoriler ve sıraları. henüz yazısı olmayanlar da görünür.
+  etiketler: ['hikaye', 'şiir', 'düşünsel', 'günlüksel', 'fotoğraflı hikayeler', 'fantastik'],
 
   // alt bilgideki yıl aralığının başı
   baslangicYili: 2019,
