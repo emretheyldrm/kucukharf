@@ -34,7 +34,7 @@ export default {
     const cors = {
       'access-control-allow-origin': [env.SITE, 'http://localhost:8080'].includes(koken) ? koken : env.SITE,
       'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
-      'access-control-allow-headers': 'content-type, authorization',
+      'access-control-allow-headers': 'content-type, authorization, x-yazar',
       'access-control-max-age': '86400',
       vary: 'origin',
     };
@@ -49,7 +49,8 @@ export default {
       const yol = url.pathname.replace(/\/+$/, '') || '/';
       const yontem = istek.method;
       const govde = yontem === 'POST' ? await istek.json().catch(() => ({})) : {};
-      const kim = await kimlik(istek, env);
+      const kim0 = await kimlik(istek, env);
+      const kim = kim0?.rol === 'secici' && yol !== '/giris' ? null : kim0;
       const c = { env, istek, kim, govde, url };
 
       for (const [y, p, f] of YOLLAR) {
@@ -121,9 +122,13 @@ const YOLLAR = [
   }],
 
   // --- giriş -------------------------------------------------------------------
-  ['POST', /^\/giris$/, async ({ kim }) => {
+  ['POST', /^\/giris$/, async ({ env, kim }) => {
     girisGerek(kim);
-    return { id: kim.id, ad: kim.ad, rol: kim.rol };
+    if (kim.rol === 'secici') {
+      const { results } = await env.VT.prepare("SELECT id, ad FROM yazarlar WHERE aktif = 1 AND rol != 'editor' ORDER BY ad").all();
+      return { secim: true, yazarlar: results };
+    }
+    return { id: kim.id, ad: kim.ad, rol: kim.rol, ortak: !!kim.ortak };
   }],
 
   // --- yazılar -------------------------------------------------------------------
@@ -336,6 +341,11 @@ async function kimlik(istek, env) {
     await env.VT.prepare("UPDATE yazarlar SET rol = 'editor', aktif = 1 WHERE id = ?").bind(id).run();
     const y = await env.VT.prepare('SELECT id, ad FROM yazarlar WHERE id = ?').bind(id).first();
     return { ...y, rol: 'editor', sifreyle: true };
+  }
+  if (env.YAZAR_SIFRESI && (await esit(t, env.YAZAR_SIFRESI))) {
+    const secilen = istek.headers.get('x-yazar') || '';
+    const y = KIMLIK.test(secilen) ? await env.VT.prepare("SELECT id, ad FROM yazarlar WHERE id = ? AND aktif = 1 AND rol != 'editor'").bind(secilen).first() : null;
+    return y ? { ...y, rol: 'yazar', ortak: true } : { rol: 'secici' };
   }
   const y = await env.VT.prepare('SELECT id, ad, rol FROM yazarlar WHERE anahtar = ? AND aktif = 1').bind(await ozet(t)).first();
   return y || null;
