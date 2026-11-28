@@ -466,10 +466,10 @@
         if (tur === 'şiir' || tur === 'serbest') {
           ic = ic
             .replace(/\n+$/, '')
-            .replace(/^([ \t\u00a0]+)(?=\S)/gm, (b) => '&emsp;'.repeat(Math.max(1, Math.round(b.replace(/\t/g, '    ').length / 2))))
+            .replace(/^([ \t\u00a0]+)(?=\S)/gm, (b) => '&emsp;'.repeat(b.replace(/\t/g, '    ').length))
             .replace(/\n(?!\n)/g, '\\\n');
         }
-        html += `<div class="${{ şiir: 'siir', serbest: 'serbest', not: 'not', imza: 'imza' }[tur]}">${md.render(ic)}</div>`;
+        html += `<div class="${{ şiir: 'siir', serbest: 'serbest', not: 'not', imza: 'imza' }[tur]}">${md.render(ic).replace(/(^|<p>|<br>\n?)(\u2003+)/gm, (_, o, g) => `${o}<span class="girinti" style="--g:${g.length}"></span>`)}</div>`;
       }
     }
     return html;
