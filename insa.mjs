@@ -162,7 +162,7 @@ export async function insaEt() {
   for (const y of yazilar) for (const e of y.etiketler) kullanilan.set(e.ad, e);
   const sira = ayar.etiketler.map((a) => a.toLocaleLowerCase('tr'));
   const etiketler = [
-    ...sira.filter((a) => kullanilan.has(a)).map((a) => kullanilan.get(a)),
+    ...sira.map((a) => kullanilan.get(a) || { ad: a, slug: slug(a) }),
     ...[...kullanilan.values()].filter((e) => !sira.includes(e.ad)),
   ];
 
