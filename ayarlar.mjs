@@ -7,7 +7,7 @@ export default {
   // sitenin yayındaki tam adresi. rss ve paylaşım kartları bunu kullanır.
   // github pages için: https://KULLANICI-ADIN.github.io/DEPO-ADI/
   // kendi alan adın varsa: https://alanadin.com/
-  adres: 'https://emretheyldrm.github.io/kucukharf/',
+  adres: 'https://kullanici-adin.github.io/kucukharf/',
 
   // kendi alan adını bağladıysan buraya yaz (örn. 'kucukharf.com'), yoksa boş bırak
   alanAdi: '',
@@ -16,7 +16,7 @@ export default {
   etiketler: ['hikaye', 'şiir', 'düşünsel', 'günlüksel', 'foto', 'fantastik'],
 
   // alt bilgideki yıl aralığının başı
-  baslangicYili: 2026,
+  baslangicYili: 2019,
 
   // yorumları ve yazı masasını çalıştıran sunucu. kurulumu README'nin "sunucu" bölümünde.
   // boş kalırsa yorumlar ve yazı masası görünmez; site yine çalışır.

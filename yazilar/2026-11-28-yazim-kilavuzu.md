@@ -41,6 +41,21 @@ zaman geçmiş olsa bile
 kutuplarda buluşuruz
 :::
 
+satır başına boşluk koyarsan girinti olarak korunur:
+
+::: şiir
+artık kalmadı doğa sevgim
+    mahvetmek istiyorum
+        bu yüzden para çekerken
+:::
+
+`::: serbest` aynı kuralları düz yazı harfiyle uygular; diyaloglar ya da düzeni sana ait metinler için:
+
+::: serbest
+    neden korkarsınız bay gray?
+—kendi varlığımın altında ezilmekten— dedi.
+:::
+
 ## tikz
 
 kod bloğunun başına `tikz` yaz, aynı satıra altyazıyı ekle. `tex/onsoz.tex` içindeki stiller (cizgi, dunya, hayal, etiket) ve renkler (murekkep, ikisi, kalem, gri, soluk, kagit) hazır. bu renkler koyu temada kendiliğinden değişir.

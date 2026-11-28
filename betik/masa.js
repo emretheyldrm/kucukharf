@@ -413,7 +413,9 @@
           ornek('$$ ... $$', 'ayrı satırda formül'),
           ornek('[metin](https://…)', 'bağlantı'),
           ornek('cümle.[^1]  ve  [^1]: not', 'dipnot (önizlemede görünmez, sitede görünür)'),
-          ornek('::: şiir … :::', 'her satırı koruyan şiir bloğu; ::: not ve ::: imza da var'),
+          ornek('::: şiir … :::', 'satırları ve baştaki boşlukları (girintileri) korur'),
+          ornek('::: serbest … :::', 'şiir gibi ama düz yazı harfiyle; diyaloglar, serbest düzenler için'),
+          ornek('::: imza … :::  ::: not … :::', 'sağa yaslı tarih-yer satırı; küçük son not'),
           ornek('```tikz altyazı … ```', 'tikz çizimi; sitede derlenir'),
           ornek('```latex altyazı … ```', 'latex parçası; sitede derlenir')
         )
@@ -454,14 +456,20 @@
       };
     }
     // ::: blokları (şiir, not, imza)
-    const parcalar = kaynak.replace(/\r\n?/g, '\n').split(/^:::[ \t]*(şiir|not|imza)[ \t]*\n([\s\S]*?)^:::[ \t]*$/m);
+    const parcalar = kaynak.replace(/\r\n?/g, '\n').split(/^:::[ \t]*(şiir|serbest|not|imza)[ \t]*\n([\s\S]*?)^:::[ \t]*$/m);
     let html = '';
     for (let i = 0; i < parcalar.length; i += 3) {
       html += md.render(parcalar[i] || '');
       if (parcalar[i + 1]) {
         const tur = parcalar[i + 1];
-        const ic = tur === 'şiir' ? parcalar[i + 2].replace(/\n+$/, '').replace(/\n(?!\n)/g, '\\\n') : parcalar[i + 2];
-        html += `<div class="${{ şiir: 'siir', not: 'not', imza: 'imza' }[tur]}">${md.render(ic)}</div>`;
+        let ic = parcalar[i + 2];
+        if (tur === 'şiir' || tur === 'serbest') {
+          ic = ic
+            .replace(/\n+$/, '')
+            .replace(/^([ \t\u00a0]+)(?=\S)/gm, (b) => '&emsp;'.repeat(Math.max(1, Math.round(b.replace(/\t/g, '    ').length / 2))))
+            .replace(/\n(?!\n)/g, '\\\n');
+        }
+        html += `<div class="${{ şiir: 'siir', serbest: 'serbest', not: 'not', imza: 'imza' }[tur]}">${md.render(ic)}</div>`;
       }
     }
     return html;

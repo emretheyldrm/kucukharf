@@ -10,7 +10,7 @@ SITE = "https://kullanici-adin.github.io"                  # yalnızca köken
 SITE_ADRES = "https://kullanici-adin.github.io/kucukharf/" # sitenin tam adresi
 GITHUB_REPO = "kullanici-adin/kucukharf"
 GITHUB_DAL = "main"
-EDITOR_ID = "kucukharf"
+EDITOR_ID = "emre-yildirim"
 
 [[d1_databases]]
 binding = "VT"

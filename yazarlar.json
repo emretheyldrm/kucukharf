@@ -1,7 +1,6 @@
 [
-  {
-    "id": "kucukharf",
-    "ad": "küçükharf",
-    "tanitim": ""
-  }
+  { "id": "emir-ergul", "ad": "emir ergül", "tanitim": "" },
+  { "id": "emre-yildirim", "ad": "emre yıldırım", "tanitim": "" },
+  { "id": "zehra", "ad": "zehra", "tanitim": "" },
+  { "id": "kalsin", "ad": "kalsın", "tanitim": "" }
 ]

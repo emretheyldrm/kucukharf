@@ -74,7 +74,7 @@ yazının içinde:
 - latex: ` ```latex altyazı ` ile istediğin latex parçası.
 - dipnot: `cümle.[^1]` ve bir yerde `[^1]: not`.
 - görsel: yazı masasında **görsel ekle**; elle yazarken dosyayı `dosyalar/`'a koyup `![açıklama](dosya.jpg "altyazı")`.
-- `::: şiir`, `::: not`, `::: imza` blokları; `:::` ile kapanır.
+- `::: şiir` her satırı ve satır başındaki boşlukları (girintileri) korur; `::: serbest` aynısını düz yazı harfiyle yapar (diyaloglar, serbest düzenler). `::: not` ve `::: imza` da var; hepsi `:::` ile kapanır.
 
 hepsinin örneği `yazilar/2026-11-28-yazim-kilavuzu.md` dosyasında.
 

@@ -1,7 +1,7 @@
 ---
 baslik: belki buluşuruz farklı geometrilerde
-tarih: 2026-07-15
-yazar: kucukharf
+tarih: 2026-07-15T18:37:00Z
+yazar: emre-yildirim
 etiket: düşünsel
 pdf: belki-bulusuruz-farkli-geometrilerde.pdf
 ---
