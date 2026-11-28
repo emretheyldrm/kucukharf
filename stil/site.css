@@ -374,3 +374,5 @@ button.ikincil:hover { background: color-mix(in srgb, var(--kalem) 8%, transpare
 .tema-dugmesi svg { width: 1.45em; height: 1.45em; }
 .tema-dugmesi:focus-visible { outline: 2px solid var(--kalem); outline-offset: 2px; }
 @media (max-width: 760px) { .tema-dugmesi { margin: 0; } }
+.yazar-secimi { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.yazar-secimi .masa-not { flex-basis: 100%; margin-top: 0.6rem; }
