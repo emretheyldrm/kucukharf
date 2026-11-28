@@ -364,3 +364,13 @@ button.ikincil:hover { background: color-mix(in srgb, var(--kalem) 8%, transpare
 .tema-dugmesi { display: block; margin: 0.4em 0 0 auto; padding: 0; background: none; color: inherit; font: inherit; font-style: italic; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--kenar-yazi) 45%, transparent); text-underline-offset: 0.18em; cursor: pointer; }
 .tema-dugmesi:hover { background: none; color: var(--kalem); }
 @media (max-width: 760px) { .ust-kenar { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; } .tema-dugmesi { margin: 0; } .kenar .yazar { margin-right: 0; } .kenar time + .yazar::before { content: ", "; display: inline-block; white-space: pre; color: var(--kenar-yazi); } }
+/* şiirlerde satır başı boşlukları: bir boşluk, bir boşluk genişliği */
+.girinti { display: inline-block; width: calc(var(--g) * 0.27em); }
+@media (max-width: 760px) { .girinti { width: calc(var(--g) * 0.24em); } }
+/* yazının içinde alıntılanan şiirler ortada durur (tamamı şiir olan yazılar sola yaslı kalır) */
+.govde > .siir:not(:first-child) { text-align: center; margin-left: 0; margin-right: 0; }
+/* ışık düğmesi: küçük okuma lambası */
+.tema-dugmesi { margin: 0.35em -0.2em 0 auto; padding: 0.15em; line-height: 0; border-radius: 4px; font-style: normal; text-decoration: none; }
+.tema-dugmesi svg { width: 1.45em; height: 1.45em; }
+.tema-dugmesi:focus-visible { outline: 2px solid var(--kalem); outline-offset: 2px; }
+@media (max-width: 760px) { .tema-dugmesi { margin: 0; } }
