@@ -123,14 +123,15 @@
         'kimsin?',
         el('div', { sinif: 'yazar-secimi' },
            liste.map((y) => el('button', { type: 'button', sinif: 'ikincil', onclick: () => sec(y) }, y.ad)),
-           el('p', { sinif: 'masa-not' }, liste.length ? 'adın listede yoksa editöre yaz; yazarları o ekliyor.' : 'listede henüz yazar yok. editörden seni eklemesini iste.')
+           el('p', { sinif: 'masa-not' }, liste.length ? 'adın listede yoksa editöre yaz; yazarları o ekliyor.' : 'listede henüz yazar yok. editörden seni eklemesini iste.'),
+           el('button', { type: 'button', sinif: 'yorum-sil', onclick: () => cikis() }, 'bi işim çıktı')
            ),
         'masa-alan'
         )
       );
   }
   
-  function cikis(mesaj = 'çıkış yapıldı. kalem bırakıldı.') {
+  function cikis(mesaj = 'kalem bırakıldı. kolay gelsin.') {
     try { localStorage.removeItem('kh-anahtar'); localStorage.removeItem('kh-yazar'); } catch {}
     secim = null;
     anahtar = null;
@@ -155,7 +156,7 @@
           oge('yorumlar', 'yorumlar'),
           ben.rol === 'editor' && oge('yazarlar', 'yazarlar'),
           ben.ortak && el('li', {}, el('button', { type: 'button', sinif: 'yorum-sil', onclick: () => { secim = null; try { localStorage.removeItem('kh-yazar'); } catch {} girisYap(null); } }, 'ben değilim')),
-          el('li', { sinif: 'ayrik' }, el('button', { type: 'button', sinif: 'yorum-sil', onclick: () => cikis() }, 'çıkış yap'))
+          el('li', { sinif: 'ayrik' }, el('button', { type: 'button', sinif: 'yorum-sil', onclick: () => cikis() }, 'bi işim çıktı'))
         )
       ),
       'masa-ust'
