@@ -376,3 +376,6 @@ button.ikincil:hover { background: color-mix(in srgb, var(--kalem) 8%, transpare
 @media (max-width: 760px) { .tema-dugmesi { margin: 0; } }
 .yazar-secimi { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .yazar-secimi .masa-not { flex-basis: 100%; margin-top: 0.6rem; }
+.bos-sayfa { color: var(--gri); font-style: italic; }
+.etiketler { gap: 0.15rem 0.95rem; }
+.etiketler .ayrik { margin-left: 0; }
