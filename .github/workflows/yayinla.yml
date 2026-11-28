@@ -1,1 +1,57 @@
+# her push'ta siteyi kurar ve github pages'e yayınlar.
+name: yayınla
 
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  kur:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: tex araçlarını kur (tikz ve latex blokları için)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq texlive-xetex texlive-latex-recommended \
+            texlive-latex-extra texlive-pictures fonts-lmodern dvisvgm
+
+      - name: çizim önbelleği
+        uses: actions/cache@v4
+        with:
+          path: .onbellek
+          key: tex-${{ hashFiles('yazilar/**', 'tex/**') }}
+          restore-keys: tex-
+
+      - run: npm ci
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  yayinla:
+    needs: kur
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - id: yayin
+        uses: actions/deploy-pages@v4
