@@ -125,7 +125,12 @@ const YOLLAR = [
   ['POST', /^\/giris$/, async ({ env, kim }) => {
     girisGerek(kim);
     if (kim.rol === 'secici') {
-      const { results } = await env.VT.prepare("SELECT id, ad FROM yazarlar WHERE aktif = 1 AND rol != 'editor' ORDER BY ad").all();
+      // listeyi depodaki yazarlar.json'la eşitle (editör henüz yazarlar bölümünü açmamış olabilir)
+      const f = await gh(env).oku('yazarlar.json').catch(() => null);
+      for (const y of f ? JSON.parse(f.metin) : []) {
+        if (KIMLIK.test(y.id)) await env.VT.prepare('INSERT OR IGNORE INTO yazarlar (id, ad, tanitim, aktif) VALUES (?, ?, ?, 1)').bind(y.id, String(y.ad || y.id), y.tanitim || null).run();
+      }
+      const { results } = await env.VT.prepare("SELECT id, ad FROM yazarlar WHERE aktif = 1 AND rol != 'editor' AND id != ? ORDER BY ad").bind(env.EDITOR_ID || '').all();
       return { secim: true, yazarlar: results };
     }
     return { id: kim.id, ad: kim.ad, rol: kim.rol, ortak: !!kim.ortak };
