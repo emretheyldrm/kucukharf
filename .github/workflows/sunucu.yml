@@ -47,7 +47,8 @@ jobs:
           YONETIM_SIFRESI: ${{ secrets.YONETIM_SIFRESI }}
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           YAZI_TOKENI: ${{ secrets.YAZI_TOKENI }}
+          YAZAR_SIFRESI: ${{ secrets.YAZAR_SIFRESI }}
         run: |
-          node -e "const e=process.env; require('fs').writeFileSync('gizli.json', JSON.stringify(Object.fromEntries(['YONETIM_SIFRESI','TURNSTILE_SECRET','YAZI_TOKENI'].filter(k=>e[k]).map(k=>[k,e[k]]))))"
+          node -e "const e=process.env; require('fs').writeFileSync('gizli.json', JSON.stringify(Object.fromEntries(['YONETIM_SIFRESI','TURNSTILE_SECRET','YAZI_TOKENI','YAZAR_SIFRESI'].filter(k=>e[k]).map(k=>[k,e[k]]))))"
           npx wrangler secret bulk gizli.json
           rm gizli.json
