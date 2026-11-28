@@ -1,0 +1,20 @@
+{
+  "name": "kucukharf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node insa.mjs",
+    "dev": "node insa.mjs --izle",
+    "tasi": "node tasi-blogger.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1",
+    "gray-matter": "^4.0.3",
+    "katex": "^0.19.1",
+    "markdown-it": "^14.3.3",
+    "markdown-it-container": "^4.0.0",
+    "markdown-it-footnote": "^4.0.0",
+    "markdown-it-texmath": "^1.0.0",
+    "turndown": "^7.2.5"
+  }
+}

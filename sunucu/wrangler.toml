@@ -1,0 +1,18 @@
+# küçükharf sunucusu: yorumlar + yazı masası (cloudflare workers + d1)
+# github'daki "sunucu" akışı aşağıdaki değerleri kendisi doldurur; elle değiştirmen gerekmez.
+name = "kucukharf-sunucu"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+SITE = "https://kullanici-adin.github.io"                  # yalnızca köken
+SITE_ADRES = "https://kullanici-adin.github.io/kucukharf/" # sitenin tam adresi
+GITHUB_REPO = "kullanici-adin/kucukharf"
+GITHUB_DAL = "main"
+EDITOR_ID = "kucukharf"
+
+[[d1_databases]]
+binding = "VT"
+database_name = "kucukharf-sunucu"
+database_id = "00000000-0000-0000-0000-000000000000"

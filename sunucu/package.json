@@ -1,0 +1,12 @@
+{
+  "name": "kucukharf-sunucu",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 execute kucukharf-sunucu --local --file sema.sql && wrangler dev --port 8787",
+    "sahte-github": "node sahte-github.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.159.0"
+  }
+}

@@ -1,0 +1,32 @@
+% ------------------------------------------------------------------
+% tikz ve latex bloklarının ortak önsözü.
+% buraya eklediğin paket ve stiller bütün çizimlerde geçerli olur.
+% ------------------------------------------------------------------
+\usepackage{fontspec}
+\setmainfont{EBGaramond}[
+  Path           = \fontyolu,
+  Extension      = .otf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-SemiBold,
+  BoldItalicFont = *-SemiBoldItalic,
+  Numbers        = OldStyle]
+\usepackage{amsmath, amssymb}
+\usetikzlibrary{calc, arrows.meta, decorations.pathmorphing, patterns}
+
+% renkler. sitede bu altı isim temaya göre (açık/koyu) yeniden boyanır,
+% o yüzden çizimlerde mümkünse yalnızca bunları kullan.
+% (değerler bilerek anlamsız: sitedeki gerçek renkler stil/site.css'te)
+\definecolor{murekkep}{HTML}{010203}  % yazı rengi
+\definecolor{ikisi}{HTML}{010204}     % vurgu: hikâyenin iki doğrusu
+\definecolor{kalem}{HTML}{010205}     % mavi tükenmez
+\definecolor{gri}{HTML}{010206}
+\definecolor{soluk}{HTML}{010207}
+\definecolor{kagit}{HTML}{010208}     % sayfa rengi (örtmek için)
+
+\tikzset{
+  cizgi/.style  = {line width=0.9pt, color=ikisi, line cap=round},
+  dunya/.style  = {line width=0.45pt, color=gri},
+  hayal/.style  = {line width=0.4pt, color=soluk, dash pattern=on 1.6pt off 1.6pt},
+  etiket/.style = {font=\footnotesize\itshape, color=gri},
+}
