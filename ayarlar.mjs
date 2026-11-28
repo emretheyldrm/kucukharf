@@ -7,7 +7,7 @@ export default {
   // sitenin yayındaki tam adresi. rss ve paylaşım kartları bunu kullanır.
   // github pages için: https://KULLANICI-ADIN.github.io/DEPO-ADI/
   // kendi alan adın varsa: https://alanadin.com/
-  adres: 'https://kullanici-adin.github.io/kucukharf/',
+  adres: 'https://emretheyldrm.github.io/kucukharf/',
 
   // kendi alan adını bağladıysan buraya yaz (örn. 'kucukharf.com'), yoksa boş bırak
   alanAdi: '',
@@ -20,6 +20,6 @@ export default {
 
   // yorumları ve yazı masasını çalıştıran sunucu. kurulumu README'nin "sunucu" bölümünde.
   // boş kalırsa yorumlar ve yazı masası görünmez; site yine çalışır.
-  sunucu: '',      // örn. 'https://kucukharf-sunucu.KULLANICI.workers.dev'
-  turnstile: '',   // cloudflare turnstile'daki "site key" (yorumlarda bot koruması)
+  sunucu: 'https://kucukharf-sunucu.emreyldrmofficial.workers.dev',
+  turnstile: '0x4AAAAAAGWj3gKl4zwTqgMW', // cloudflare turnstile'daki site key
 };
