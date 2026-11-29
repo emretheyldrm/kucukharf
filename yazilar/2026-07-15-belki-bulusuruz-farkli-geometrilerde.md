@@ -1,9 +1,9 @@
 ---
-baslik: belki buluşuruz farklı geometrilerde
+baslik: "belki buluşuruz farklı geometrilerde"
 tarih: 2026-07-15T18:37:00Z
-yazar: emre-yildirim
-etiket: düşünsel
-pdf: belki-bulusuruz-farkli-geometrilerde.pdf
+yazar: "emre-yildirim"
+etiket: ["düşünsel"]
+pdf: "belki-bulusuruz-farkli-geometrilerde.pdf"
 ---
 
 öklid, milattan önce üçüncü yüzyılda, beş önerme üzerine bütün geometriyi kurmuştu. dördü tartışmasızdı. bir noktadan bir öklid, milattan önce üçüncü yüzyılda, beş önerme üzerine bütün geometriyi kurmuştu. dördü tartışmasızdı. bir noktadan bir noktaya doğru çizilebilir, her doğru parçası uzatılabilir, gibi gibi… beşincisi de onlar gibi ispatsız kabul edilmiş bir "postülat"tı ama ötekiler kadar apaçık değildi. bugün bilinen hâliyle: bir doğrunun dışındaki bir noktadan, o doğruya paralel yalnızca bir doğru geçer.kabul edilmiş bir cümleydi: bir doğrunun dışındaki bir noktadan, o doğruya paralel yalnızca bir doğru geçer.
@@ -97,7 +97,7 @@ peki hangi geometride olduğunuzu nasıl anlarsınız? açıkçası bilmiyorum, 
 \end{tikzpicture}
 ```
 
-fizikçiler her nesnenin zaman içindeki yolculuğuna *world-line* der: dört boyutlu uzay-zamanda çizilen bir çizgi bu, ve iki insanın karşılaşması da aslında iki world-line'ın *aynı noktada, aynı anda* kesişmesinden başka bir şey değildir. yıllarca birbirinden habersiz, apayrı yönlerde ilerleyen iki çizgi, uzayın bir köşesinde birdenbire aynı koordinata düşebilir — *aynı kafe, aynı otobüs, yanlışlıkla çevrilen aynı numara*. buna tesadüf deriz genelde, ama world-line'lar için bu sadece geometrinin bir gereğidir: ***yeterince uzun çizersen, evrenin yeterince eğri bir köşesinde, her çizgi bir gün başka bir çizgiyle kesişebilir.***
+fizikçiler her nesnenin zaman içindeki yolculuğuna *world-line* der: dört boyutlu uzay-zamanda çizilen bir çizgi bu, ve iki insanın karşılaşması da aslında iki world-line'ın *aynı noktada, aynı anda* kesişmesinden başka bir şey değildir. yıllarca birbirinden habersiz, apayrı yönlerde ilerleyen iki çizgi, uzayın bir köşesinde birdenbire aynı koordinata düşebilir — *aynı kafe, aynı kampüs, yanlışlıkla çevrilen aynı numara*. buna tesadüf deriz genelde, ama world-line'lar için bu sadece geometrinin bir gereğidir: ***yeterince uzun çizersen, evrenin yeterince eğri bir köşesinde, her çizgi bir gün başka bir çizgiyle kesişebilir.***
 
 **bunu bilmek, tabii, kimseye hangi mesajı ne zaman atacağını söylemiyor. geometri iyi bir teselli; iyi bir tavsiye değil.**
 
