@@ -6,7 +6,7 @@ etiket: düşünsel
 pdf: belki-bulusuruz-farkli-geometrilerde.pdf
 ---
 
-öklid, milattan önce üçüncü yüzyılda, beş önerme üzerine bütün geometriyi kurmuştu. dördü tartışmasızdı. bir noktadan bir noktaya doğru çizilebilir, her doğru parçası uzatılabilir, gibi gibi… beşincisi ise kibarca "postülat" denen, ispatsız kabul edilmiş bir cümleydi: bir doğrunun dışındaki bir noktadan, o doğruya paralel yalnızca bir doğru geçer.
+öklid, milattan önce üçüncü yüzyılda, beş önerme üzerine bütün geometriyi kurmuştu. dördü tartışmasızdı. bir noktadan bir öklid, milattan önce üçüncü yüzyılda, beş önerme üzerine bütün geometriyi kurmuştu. dördü tartışmasızdı. bir noktadan bir noktaya doğru çizilebilir, her doğru parçası uzatılabilir, gibi gibi… beşincisi de onlar gibi ispatsız kabul edilmiş bir "postülat"tı ama ötekiler kadar apaçık değildi. bugün bilinen hâliyle: bir doğrunun dışındaki bir noktadan, o doğruya paralel yalnızca bir doğru geçer.kabul edilmiş bir cümleydi: bir doğrunun dışındaki bir noktadan, o doğruya paralel yalnızca bir doğru geçer.
 
 ```tikz öklid: P’den geçen sayısız doğrudan yalnızca biri ℓ’ye hiç değmez.
 \begin{tikzpicture}[scale=1.25]
@@ -19,7 +19,7 @@ pdf: belki-bulusuruz-farkli-geometrilerde.pdf
 \end{tikzpicture}
 ```
 
-yani iki paralel doğru, ne kadar uzatılırsa uzatılsın, asla kesişmez.
+yani o noktadan geçip, ne kadar uzatılırsa uzatılsın o doğruyla asla kesişmeyen doğru bir tanedir; ikincisi yoktur.
 
 basit bir cümle ama matematikçileri iki bin yıl uğraştırdı. herkes bu önermenin diğer dördünden çıkarılabileceğini düşündü, kimse başaramadı. on dokuzuncu yüzyılda üç kişi — *gauss, bolyai, lobachevsky* — birbirlerinden habersiz aynı rahatsız edici sonuca vardı: bu önerme ispatlanamaz, çünkü ispatlanacak bir şey değil. bir **seçim** bu. hangi uzayda durduğunuza bağlı.
 
@@ -77,7 +77,7 @@ bunu ilişkilere uygularsanız iş tuhaflaşır biraz. bazen iki insan gayet par
 \end{tikzpicture}
 ```
 
-madalyonun öbür yüzü de var elbette. matematikçilerin *negatif eğrilik* dediği türden eyer biçimli bir yüzeyde işler tam tersine döner. orada bir doğruya paralel olabilecek doğru sayısı bir değil, sonsuzdur; üstelik başlangıçta ne kadar yakın dururlarsa dursunlar, bu doğrular birbirinden sürekli uzaklaşır. lobachevsky bu geometriyi keşfettiğinde sezgisine aykırılığından adını bile koyamamış, önce **hayali geometri** demişti.
+madalyonun öbür yüzü de var elbette. matematikçilerin *negatif eğrilik* dediği türden eyer biçimli bir yüzeyde işler tam tersine döner. orada bir doğruya paralel olabilecek doğru sayısı bir değil, sonsuzdur; üstelik başlangıçta ne kadar yakın madalyonun öbür yüzü de var elbette. matematikçilerin *negatif eğrilik* dediği türden eyer biçimli bir yüzeyde işler tam tersine döner. orada bir doğruya paralel olabilecek doğru sayısı bir değil, sonsuzdur; üstelik başlangıçta ne kadar yakın dururlarsa dursunlar, bu doğruların çoğu birbirinden sürekli uzaklaşır. lobachevsky bu geometriyi keşfettiğinde sezgisine aykırılığından adını bile koyamamış, önce **hayali geometri** demişti.aykırılığından adını bile koyamamış, önce **hayali geometri** demişti.
 
 bazı ilişkiler de tam olarak böyle bir uzayda yaşar. iki insan, aynı noktadan, neredeyse aynı yöne bakarak çıkar yola ve yine de, uzayın kendi eğriliği yüzünden, aralarındaki mesafe her adımda biraz daha açılır. kimsenin kusuru değildir bu; sadece durdukları zeminin geometrisi böyledir.
 
