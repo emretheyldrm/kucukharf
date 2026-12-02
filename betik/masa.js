@@ -440,6 +440,7 @@
           ornek('$K = 1/R^2$', 'satır içi formül'),
           ornek('$$ ... $$', 'ayrı satırda formül'),
           ornek('[metin](https://…)', 'bağlantı'),
+          ornek('https://open.spotify.com/…', 'tek başına bir satırda: spotify oynatıcısı'),
           ornek('cümle.[^1]  ve  [^1]: not', 'dipnot (önizlemede görünmez, sitede görünür)'),
           ornek('::: şiir … :::', 'satırları ve baştaki boşlukları (girintileri) korur'),
           ornek('::: serbest … :::', 'şiir gibi ama düz yazı harfiyle; diyaloglar, serbest düzenler için'),
@@ -500,7 +501,10 @@
         html += `<div class="${{ şiir: 'siir', serbest: 'serbest', not: 'not', imza: 'imza' }[tur]}">${md.render(ic).replace(/(^|<p>|<br>\n?)(\u2003+)/gm, (_, o, g) => `${o}<span class="girinti" style="--g:${g.length}"></span>`)}</div>`;
       }
     }
-    return html;
+    return html.replace(
+      /<p>https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]+)(?:\?[^<\s]*)?<\/p>/g,
+      (_, tur, id) => `<figure class="spotify"><iframe src="https://open.spotify.com/embed/${tur}/${id}" height="${tur === 'track' || tur === 'episode' ? 152 : 352}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="spotify oynatıcısı"></iframe></figure>`
+    );
   }
 
   async function gorselHazirla(f) {
