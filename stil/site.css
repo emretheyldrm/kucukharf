@@ -379,3 +379,5 @@ button.ikincil:hover { background: color-mix(in srgb, var(--kalem) 8%, transpare
 .bos-sayfa { color: var(--gri); font-style: italic; }
 .etiketler { gap: 0.15rem 0.95rem; }
 .etiketler .ayrik { margin-left: 0; }
+.spotify iframe { display: block; width: 100%; border: 0; border-radius: 12px; }
+.spotify + .spotify { margin-top: -1rem; }
