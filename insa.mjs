@@ -8,7 +8,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import matter from 'gray-matter';
 import ayarlar from './ayarlar.mjs';
-import { yeniMarkdown, bloklariHazirla } from './lib/markdown.mjs';
+import { yeniMarkdown, bloklariHazirla, spotifyGom } from './lib/markdown.mjs';
 import { derle } from './lib/tex.mjs';
 import * as sablon from './lib/sablon.mjs';
 
@@ -80,7 +80,7 @@ async function yazilariOku(md, texIsleri, yazarlar) {
     if (!on.tarih) throw new Error(`${dosya}: "tarih" eksik`);
     const etiketAdlari = [].concat(on.etiket || on.etiketler || []).map((e) => String(e).toLocaleLowerCase('tr'));
     const ilkIs = texIsleri.length;
-    const html = md.render(bloklariHazirla(content), { dosya }).replace(/(^|<p>|<br>\n?)(\u2003+)/gm, (_, o, g) => `${o}<span class="girinti" style="--g:${g.length}"></span>`);
+    const html = spotifyGom(md.render(bloklariHazirla(content), { dosya })).replace(/(^|<p>|<br>\n?)(\u2003+)/gm, (_, o, g) => `${o}<span class="girinti" style="--g:${g.length}"></span>`);
     let yazar = null;
     if (on.yazar) {
       const id = String(on.yazar);
