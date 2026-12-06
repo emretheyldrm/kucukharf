@@ -546,10 +546,14 @@ async function izCikar(istek, env) {
 
 async function botDegil(jeton, istek, env) {
   if (env.GELISTIRME === '1') return { tamam: true };
-  if (!env.TURNSTILE_SECRET) return { tamam: false, sebep: 'sunucuda-gizli-anahtar-yok' };
+  // yapıştırırken araya kaçan boşluk, tırnak, satır sonu gibi şeyleri at
+  const gizli = String(env.TURNSTILE_SECRET || '').trim().replace(/^["']|["']$/g, '').trim();
+  if (!gizli) return { tamam: false, sebep: 'sunucuda-gizli-anahtar-yok' };
+  // site key (herkese açık olan) yanlışlıkla gizli anahtar yerine girilmişse bunu söyle
+  if (gizli.length < 30) return { tamam: false, sebep: 'gizli-anahtar-yerine-site-key-girilmis-olabilir' };
   if (!jeton) return { tamam: false, sebep: 'jeton-gelmedi' };
   const f = new FormData();
-  f.append('secret', env.TURNSTILE_SECRET);
+  f.append('secret', gizli);
   f.append('response', String(jeton));
   const ip = istek.headers.get('cf-connecting-ip');
   if (ip) f.append('remoteip', ip);
