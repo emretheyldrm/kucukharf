@@ -60,7 +60,7 @@ export default {
       }
       throw new Hata('bulunamadı.', 404);
     } catch (e) {
-      if (e instanceof Hata) return cevap({ hata: e.message }, e.durum);
+      if (e instanceof Hata) return cevap({ hata: e.message, ...(e.ek || {}) }, e.durum);
       console.error(e);
       return cevap({ hata: 'sunucu bir anlığına kendini kaybetti. biraz sonra tekrar dene.' }, 500);
     }
@@ -68,9 +68,10 @@ export default {
 };
 
 class Hata extends Error {
-  constructor(mesaj, durum = 400) {
+  constructor(mesaj, durum = 400, ek = null) {
     super(mesaj);
     this.durum = durum;
+    this.ek = ek;
   }
 }
 const girisGerek = (kim) => {
@@ -105,7 +106,8 @@ const YOLLAR = [
 
     const iz = await izCikar(istek, env);
     if (!kim) {
-      if (!(await botDegil(g.dogrulama, istek, env))) throw new Hata('insan olduğundan şüphemiz yok ama bot doğrulaması takıldı. sayfayı yenileyip tekrar dene.', 403);
+      const bot = await botDegil(g.dogrulama, istek, env);
+      if (!bot.tamam) throw new Hata('insan olduğundan şüphemiz yok ama bot doğrulaması takıldı. sayfayı yenileyip tekrar dene.', 403, { sebep: bot.sebep });
       const son = await env.VT.prepare(
         `SELECT SUM(tarih > strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes')) AS on_dk, COUNT(*) AS gun
          FROM yorumlar WHERE iz = ? AND tarih > strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day')`
@@ -543,8 +545,9 @@ async function izCikar(istek, env) {
 }
 
 async function botDegil(jeton, istek, env) {
-  if (env.GELISTIRME === '1') return true;
-  if (!env.TURNSTILE_SECRET || !jeton) return false;
+  if (env.GELISTIRME === '1') return { tamam: true };
+  if (!env.TURNSTILE_SECRET) return { tamam: false, sebep: 'sunucuda-gizli-anahtar-yok' };
+  if (!jeton) return { tamam: false, sebep: 'jeton-gelmedi' };
   const f = new FormData();
   f.append('secret', env.TURNSTILE_SECRET);
   f.append('response', String(jeton));
@@ -552,6 +555,7 @@ async function botDegil(jeton, istek, env) {
   if (ip) f.append('remoteip', ip);
   const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: f });
   const sonuc = await r.json();
-  if (sonuc.success !== true) console.error('turnstile reddetti:', JSON.stringify(sonuc['error-codes'] || []));
-  return sonuc.success === true;
+  const sebep = (sonuc['error-codes'] || []).join(',');
+  if (sonuc.success !== true) console.error('turnstile reddetti:', sebep);
+  return { tamam: sonuc.success === true, sebep };
 }
