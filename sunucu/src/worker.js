@@ -551,5 +551,7 @@ async function botDegil(jeton, istek, env) {
   const ip = istek.headers.get('cf-connecting-ip');
   if (ip) f.append('remoteip', ip);
   const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: f });
-  return (await r.json()).success === true;
+  const sonuc = await r.json();
+  if (sonuc.success !== true) console.error('turnstile reddetti:', JSON.stringify(sonuc['error-codes'] || []));
+  return sonuc.success === true;
 }
