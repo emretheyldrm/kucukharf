@@ -4,7 +4,7 @@
   const kok = document.documentElement;
   const karanlik = matchMedia('(prefers-color-scheme: dark)');
   const simdiki = () => kok.dataset.theme || (karanlik.matches ? 'dark' : 'light');
-  const renk = { light: '#ffffff', dark: '#141826' };
+  const renk = { light: '#f3f3f1', dark: '#120e0c' };
   const lamba = (yanik) =>
     '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M4 21.5h9"/><path d="M8.5 21.5 6 13.2 12.9 7.1"/><circle cx="6" cy="13.2" r=".7" fill="currentColor"/>' +
