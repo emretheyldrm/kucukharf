@@ -16,11 +16,26 @@
   try { secim = localStorage.getItem('kh-yazar'); } catch {}
   let kirli = false;
 
+  // sunucudan dönüşler: #oturum=… (google/github girişi), #hata=…, #davet=… (editörün yolladığı link)
+  let ilkMesaj = '';
+  let davet = null;
+  const donus = new URLSearchParams(location.hash.slice(1));
   const girisLinki = location.hash.match(/^#giris=([\w-]+)$/);
-  if (girisLinki) {
+  if (donus.get('oturum')) {
+    anahtar = donus.get('oturum');
+    secim = null;
+    try { localStorage.setItem('kh-anahtar', anahtar); localStorage.removeItem('kh-yazar'); } catch {}
+  } else if (donus.get('hata')) {
+    ilkMesaj = donus.get('hata');
+  } else if (donus.get('davet')) {
+    davet = donus.get('davet');
+  } else if (girisLinki) {
     anahtar = girisLinki[1];
-    history.replaceState(null, '', location.pathname);
   }
+  if (donus.get('oturum') || donus.get('hata') || donus.get('davet') || girisLinki) history.replaceState(null, '', location.pathname);
+  const SAGLAYICI_AD = { google: 'google', github: 'github' };
+  const saglayiciLinki = (s, dv) =>
+    el('a', { sinif: 'dugme', href: `${SUNUCU}/oturum/${s}/basla${dv ? `?davet=${encodeURIComponent(dv)}` : ''}` }, `${SAGLAYICI_AD[s]} ile ${dv ? 'bağlan' : 'gir'}`);
 
   // --- yardımcılar ---------------------------------------------------------------------
   function el(etiket, oz = {}, ...cocuklar) {
@@ -57,7 +72,7 @@
     }
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && yol !== '/giris') {
-      cikis('oturumun geçersiz. giriş linkini ya da şifreni tekrar gir.');
+      cikis('oturumun sona ermiş. tekrar giriş yap.');
       throw new Error(j.hata || 'giriş gerekli.');
     }
     if (!r.ok) throw new Error(j.hata || 'bir şeyler ters gitti.');
@@ -69,30 +84,59 @@
   }
 
   // --- giriş ---------------------------------------------------------------------------
-  function girisEkrani(mesaj = '') {
+  async function girisEkrani(mesaj = '') {
     const durum = el('p', { sinif: 'form-durum', role: 'status' }, mesaj);
-    const girdi = el('input', { name: 'anahtar', type: 'password', autocomplete: 'current-password', required: true });
-    const form = el(
-      'form',
-      {
-        sinif: 'satir giris-formu',
-        onsubmit: async (e) => {
-          e.preventDefault();
-          anahtar = girdi.value.trim();
-          durum.textContent = 'kontrol ediliyor…';
-          await girisYap(durum);
-        },
-      },
+    const dugmeler = el('div', { sinif: 'gonder' });
+    const eskiYer = el('div');
+    goster(el('div', { sinif: 'satir giris-formu' },
       el('p', { sinif: 'kenar' }, 'giriş'),
-      el(
-        'div',
-        { sinif: 'metin' },
-        el('p', { sinif: 'masa-not' }, 'burası yazarların masası. yazar şifresini editörden al (bir kahve ısmarlamak işleri hızlandırabilir).'),
-        el('label', { sinif: 'alan' }, el('span', {}, 'yazar veya editör şifresi'), girdi),
-        el('div', { sinif: 'gonder' }, el('button', { type: 'submit' }, 'giriş yap'), durum)
-      )
-    );
-    goster(form);
+      el('div', { sinif: 'metin' },
+        el('p', { sinif: 'masa-not' }, 'burası yazarların masası. ilk kez geliyorsan editörden davet linki iste (bir kahve ısmarlamak işleri hızlandırabilir).'),
+        dugmeler, durum, eskiYer)));
+    let d = { saglayicilar: [], eski: true };
+    try {
+      const r = await fetch(`${SUNUCU}/oturum/durum`);
+      if (r.ok) d = await r.json();
+    } catch {}
+    dugmeler.replaceChildren(...d.saglayicilar.map((s) => saglayiciLinki(s)));
+    if (!d.saglayicilar.length && !d.eski) durum.textContent ||= 'giriş şu an kapalı. editöre haber ver.';
+    if (d.eski) eskiYer.replaceChildren(eskiGirisFormu(durum, !d.saglayicilar.length));
+  }
+
+  // ortak yazar şifresi / editör şifresi: herkes hesabını bağlayana kadar açık kalır
+  function eskiGirisFormu(durum, acik) {
+    const girdi = el('input', { name: 'anahtar', type: 'password', autocomplete: 'current-password', required: true });
+    const form = el('form', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        anahtar = girdi.value.trim();
+        durum.textContent = 'kontrol ediliyor…';
+        await girisYap(durum);
+      },
+    },
+      el('label', { sinif: 'alan' }, el('span', {}, 'yazar veya editör şifresi'), girdi),
+      el('div', { sinif: 'gonder' }, el('button', { type: 'submit', sinif: 'ikincil' }, 'şifreyle gir')));
+    return acik ? form : el('details', { sinif: 'kilavuz eski-giris' }, el('summary', {}, 'eski şifreyle gir'), form);
+  }
+
+  async function davetEkrani(dv) {
+    const durum = el('p', { sinif: 'form-durum', role: 'status' }, 'davet okunuyor…');
+    const govde = el('div', { sinif: 'metin' }, durum);
+    goster(el('div', { sinif: 'satir giris-formu' }, el('p', { sinif: 'kenar' }, 'davet'), govde));
+    try {
+      const [k, d] = await Promise.all([
+        fetch(`${SUNUCU}/davet/${encodeURIComponent(dv)}`).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || 'davet okunamadı.'); return j; }),
+        fetch(`${SUNUCU}/oturum/durum`).then((r) => r.json()).catch(() => ({ saglayicilar: [] })),
+      ]);
+      if (!d.saglayicilar.length) throw new Error('google ve github girişi henüz kurulmadı. editöre haber ver.');
+      govde.replaceChildren(
+        el('p', {}, `hoş geldin, ${k.ad}. masaya oturmak için bir hesabını bağla; bundan sonra hep onunla girersin.`),
+        el('div', { sinif: 'gonder' }, ...d.saglayicilar.map((s) => saglayiciLinki(s, dv))),
+        el('p', { sinif: 'masa-not' }, 'link tek kullanımlık. yalnızca kim olduğunu öğrenmek için hesabına bakıyoruz; başka hiçbir şeye dokunmuyoruz.'));
+    } catch (e) {
+      durum.textContent = e.message;
+      govde.append(el('p', {}, el('a', { href: location.pathname, onclick: (ev) => { ev.preventDefault(); girisEkrani(); } }, 'giriş sayfasına dön')));
+    }
   }
 
   async function girisYap(durum) {
@@ -109,7 +153,7 @@
     } catch (e) {
       anahtar = null;
       if (durum) durum.textContent = e.message === 'giriş yapman gerekiyor.' ? 'bu anahtar bu kapıyı açmıyor. bir daha bak.' : e.message;
-      else girisEkrani('giriş linki geçersiz ya da süresi dolmuş. editörden yenisini iste.');
+      else girisEkrani('oturumun sona ermiş ya da giriş linki geçersiz. tekrar giriş yap.');
     }
   }
   function yazarSecEkrani(liste) {
@@ -132,6 +176,7 @@
   }
   
   function cikis(mesaj = 'kalem bırakıldı. kolay gelsin.') {
+    if (anahtar && !ben?.eski) fetch(`${SUNUCU}/oturum/cikis`, { method: 'POST', headers: { authorization: `Bearer ${anahtar}` } }).catch(() => {});
     try { localStorage.removeItem('kh-anahtar'); localStorage.removeItem('kh-yazar'); } catch {}
     secim = null;
     anahtar = null;
@@ -162,6 +207,12 @@
       'masa-ust'
     );
   }
+  const eskiUyari = () =>
+    ben.eski
+      ? satir('', el('p', { sinif: 'masa-not' }, ben.kurucu
+          ? 'eski editör şifresiyle girdin. yazarlar sayfasında kendine bir davet linki üretip google ya da github hesabını bağla.'
+          : 'eski şifreyle girdin. yakında yalnızca google ya da github ile girilecek; editörden davet linki iste.'))
+      : '';
 
   // --- yazılarım -------------------------------------------------------------------------
   async function yazilarEkrani() {
@@ -183,6 +234,7 @@
 
     goster(
       menu('yazilar'),
+      eskiUyari(),
       satir('', el('button', { type: 'button', onclick: () => (location.hash = 'yeni') }, 'yeni yazı'), 'masa-eylem'),
       ...bolum(
         'taslaklar',
@@ -579,35 +631,40 @@
   // --- yazarlar (editör) ------------------------------------------------------------------------
   async function yazarlarEkrani() {
     goster(menu('yazarlar'), satir('', el('p', {}, 'yükleniyor…')));
-    let yazarlar;
+    let veri;
     try {
-      ({ yazarlar } = await api('/masa/yazarlar'));
+      veri = await api('/masa/yazarlar');
     } catch (e) {
       return goster(menu('yazarlar'), satir('', el('p', {}, e.message)));
     }
     const durum = el('p', { sinif: 'form-durum', role: 'status' });
 
     const linkKutusu = (ad, anahtar_) => {
-      const link = siteAdresi(`masa/#giris=${anahtar_}`);
-      const girdi = el('input', { value: link, readOnly: true, 'aria-label': `${ad} için giriş linki`, onfocus: (e) => e.target.select() });
+      const link = siteAdresi(`masa/#davet=${anahtar_}`);
+      const girdi = el('input', { value: link, readOnly: true, 'aria-label': `${ad} için davet linki`, onfocus: (e) => e.target.select() });
       return el('div', { sinif: 'link-kutusu' },
-        el('p', { sinif: 'masa-not' }, `${ad} için giriş linki. yalnızca bir kez gösterilir; sadece ona gönder. kaybolursa yenisini üret, eskisi çalışmaz olur.`),
+        el('p', { sinif: 'masa-not' }, `${ad} için davet linki. tek kullanımlık, 7 gün geçerli; yalnızca bir kez gösterilir. açan kişi google ya da github hesabını ${ad} olarak bağlar, o yüzden sadece ona gönder.`),
         el('div', { sinif: 'gonder' }, girdi,
           el('button', { type: 'button', onclick: async (e) => {
             try { await navigator.clipboard.writeText(link); e.target.textContent = 'kopyalandı'; } catch { girdi.select(); }
           } }, 'kopyala')));
     };
 
-    async function linkUret(y, yer) {
-      if (y.linki_var && !confirm(`${y.ad} için yeni link üretilince eski link çalışmaz olur. devam edilsin mi?`)) return;
+    async function davetUret(y, yer) {
       try {
-        const r = await api(`/masa/yazarlar/${y.id}/anahtar`, { yontem: 'POST' });
-        y.linki_var = 1;
+        const r = await api(`/masa/yazarlar/${y.id}/davet`, { yontem: 'POST' });
         yer.replaceChildren(linkKutusu(y.ad, r.anahtar));
       } catch (e) {
         durum.textContent = e.message;
       }
     }
+    const istek = async (yol, govde, soru) => {
+      if (soru && !confirm(soru)) return;
+      try {
+        await api(yol, { yontem: 'POST', govde });
+        listeyiCiz();
+      } catch (h) { durum.textContent = h.message; }
+    };
 
     // yeni yazar formu
     const ad = el('input', { maxLength: 80, required: true });
@@ -621,10 +678,12 @@
         try {
           const isim = ad.value.trim();
           const { id } = await api('/masa/yazarlar', { yontem: 'POST', govde: { ad: isim, tanitim: tanitim.value } });
-          const r = await api(`/masa/yazarlar/${id}/anahtar`, { yontem: 'POST' });
           yeniForm.reset();
           durum.textContent = `${isim} aramıza katıldı. yazar sayfası ilk yazısı yayınlanınca sitede belirir.`;
-          yeniLinkYeri.replaceChildren(linkKutusu(isim, r.anahtar));
+          if (veri.saglayicilar.length) {
+            const r = await api(`/masa/yazarlar/${id}/davet`, { yontem: 'POST' });
+            yeniLinkYeri.replaceChildren(linkKutusu(isim, r.anahtar));
+          }
           listeyiCiz();
         } catch (h) {
           durum.textContent = h.message;
@@ -638,12 +697,35 @@
         el('div', { sinif: 'gonder' }, el('button', { type: 'submit' }, 'yazarı ekle'), durum),
         yeniLinkYeri));
 
+    // eski şifreler: yalnızca kurucu görür
+    const eskiYer = el('div');
+    const eskiCiz = () => {
+      if (!ben.kurucu) return eskiYer.replaceChildren();
+      const bagsiz = veri.yazarlar.filter((y) => y.aktif && !y.hesaplar.length);
+      eskiYer.replaceChildren(satir(el('span', { sinif: 'bolum-adi' }, 'eski şifreler'),
+        veri.eski
+          ? el('div', {},
+              el('p', {}, 'ortak yazar şifresi ve editör şifresi hâlâ çalışıyor.'),
+              el('p', { sinif: 'masa-not' }, bagsiz.length
+                ? `hesabını bağlamamış olanlar: ${bagsiz.map((y) => y.ad).join(', ')}. kapatırsan bunlar davet linki olmadan giremez.`
+                : 'herkes hesabını bağlamış; kapatabilirsin.'),
+              el('div', { sinif: 'gonder' }, el('button', { type: 'button', sinif: bagsiz.length ? 'ikincil' : '', onclick: () =>
+                istek('/masa/eski-giris', { kapali: true }, 'eski şifreler kapansın mı? bundan sonra yalnızca google ve github ile girilir.') }, 'eski şifreleri kapat')))
+          : el('div', {},
+              el('p', {}, 'kapalı. herkes google ya da github ile giriyor.'),
+              el('div', { sinif: 'gonder' }, el('button', { type: 'button', sinif: 'yorum-sil', onclick: () =>
+                istek('/masa/eski-giris', { kapali: false }, 'eski şifreler yeniden açılsın mı?') }, 'yeniden aç'))),
+        'masa-alan'));
+    };
+
     const liste = el('div');
     async function listeyiCiz() {
-      try { ({ yazarlar } = await api('/masa/yazarlar')); } catch {}
+      try { veri = await api('/masa/yazarlar'); } catch {}
+      eskiCiz();
       liste.replaceChildren(
-        ...yazarlar.map((y) => {
+        ...veri.yazarlar.map((y) => {
           const yer = el('div');
+          const benimYetkim = y.id === ben.id || ben.kurucu || (y.rol !== 'editor' && !y.kurucu);
           const duzenle = () => {
             const a = el('input', { value: y.ad, maxLength: 80 });
             const t = el('textarea', { rows: 2, maxLength: 600, value: y.tanitim || '' });
@@ -661,25 +743,35 @@
               el('div', { sinif: 'gonder' }, el('button', { type: 'submit' }, 'kaydet'),
                 el('button', { type: 'button', sinif: 'yorum-sil', onclick: () => yer.replaceChildren() }, 'vazgeç'))));
           };
+          const unvan = y.kurucu ? 'kurucu' : y.rol === 'editor' ? 'editör' : 'yazar';
+          const hesap = y.hesaplar.length
+            ? y.hesaplar.map((h) => `${h.saglayici}${h.gorunen ? ` (${h.gorunen})` : ''}`).join(', ')
+            : 'hesap bağlı değil';
           return el('article', { sinif: `satir yorum${y.aktif ? '' : ' yorum-silik'}` },
-            el('p', { sinif: 'kenar' },
-              el('span', { sinif: 'yorum-ad' }, y.rol === 'editor' ? 'editör' : y.aktif ? (y.linki_var ? 'yazar' : 'linki yok') : 'devre dışı'),
+            el('div', { sinif: 'kenar' },
+              el('span', { sinif: 'yorum-ad' }, y.aktif ? unvan : 'devre dışı'),
+              el('div', { sinif: 'yazar-eylemleri' },
               el('button', { type: 'button', sinif: 'yorum-sil', onclick: duzenle }, 'düzenle'),
-              y.rol !== 'editor' && el('button', { type: 'button', sinif: 'yorum-sil', onclick: () => linkUret(y, yer) }, 'giriş linki üret'),
-              y.rol !== 'editor' && el('button', { type: 'button', sinif: 'yorum-sil', onclick: async () => {
-                try {
-                  await api(`/masa/yazarlar/${y.id}/durum`, { yontem: 'POST', govde: { aktif: !y.aktif } });
-                  listeyiCiz();
-                } catch (h) { durum.textContent = h.message; }
-              } }, y.aktif ? 'devre dışı bırak' : 'etkinleştir')),
+              benimYetkim && y.aktif && veri.saglayicilar.length > 0 && el('button', { type: 'button', sinif: 'yorum-sil', onclick: () => davetUret(y, yer) }, 'davet linki'),
+              ben.kurucu && !y.kurucu && y.aktif && el('button', { type: 'button', sinif: 'yorum-sil', onclick: () =>
+                istek(`/masa/yazarlar/${y.id}/rol`, { rol: y.rol === 'editor' ? 'yazar' : 'editor' },
+                  y.rol === 'editor' ? `${y.ad} editörlükten alınsın mı?` : `${y.ad} editör olsun mu? yazar ekleyebilir, herkesin yazısını ve yorumunu yönetebilir.`) },
+                y.rol === 'editor' ? 'yazar yap' : 'editör yap'),
+              benimYetkim && y.hesaplar.length > 0 && el('button', { type: 'button', sinif: 'yorum-sil', onclick: () =>
+                istek(`/masa/yazarlar/${y.id}/hesaplari-coz`, {}, `${y.ad} adına bağlı hesaplar ayrılsın mı? tekrar girebilmesi için yeni bir davet linki gerekir.`) }, 'hesapları ayır'),
+              y.id !== ben.id && benimYetkim && el('button', { type: 'button', sinif: 'yorum-sil', onclick: () =>
+                istek(`/masa/yazarlar/${y.id}/durum`, { aktif: !y.aktif }) }, y.aktif ? 'devre dışı bırak' : 'etkinleştir'))),
             el('div', { sinif: 'metin' },
               el('p', { sinif: 'masa-yazi' }, y.ad),
+              el('p', { sinif: 'masa-not' }, hesap),
               y.tanitim && el('p', { sinif: 'ozet' }, y.tanitim),
               yer));
         })
       );
     }
-    goster(menu('yazarlar'), yeniForm, satir(el('span', { sinif: 'bolum-adi' }, 'herkes'), ''), liste);
+    goster(menu('yazarlar'), yeniForm, eskiYer,
+      !veri.saglayicilar.length ? satir('', el('p', { sinif: 'masa-not' }, 'google ve github girişi henüz kurulmadı; kurulunca burada davet linki üretebileceksin.')) : '',
+      satir(el('span', { sinif: 'bolum-adi' }, 'herkes'), ''), liste);
     listeyiCiz();
   }
 
@@ -700,5 +792,6 @@
   });
 
   if (anahtar) girisYap(null);
-  else girisEkrani();
+  else if (davet) davetEkrani(davet);
+  else girisEkrani(ilkMesaj);
 })();
