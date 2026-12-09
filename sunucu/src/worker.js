@@ -3,7 +3,13 @@
 // herkese açık
 //   GET    /yorumlar?yazi=slug
 //   POST   /yorumlar
-// giriş gerektiren (Authorization: Bearer <giriş anahtarı ya da editör şifresi>)
+// hesaplar (google / github)
+//   GET    /oturum/durum                    hangi giriş yolları açık
+//   GET    /oturum/:saglayici/basla?davet=  sağlayıcıya yönlendirir
+//   GET    /oturum/:saglayici/donus         sağlayıcı buraya döner → masa/#oturum=<anahtar>
+//   POST   /oturum/cikis
+//   GET    /davet/:anahtar                  davet kimin için
+// giriş gerektiren (Authorization: Bearer <oturum anahtarı>; eski giriş açıksa şifreler de)
 //   POST   /giris
 //   GET    /masa/yazilar                    benim taslaklarım ve yayındaki yazılarım
 //   GET    /masa/taslak/:id
@@ -17,10 +23,15 @@
 //   DELETE /masa/yorumlar/:id   POST /masa/yorumlar/:id/geri
 // yalnızca editör
 //   GET    /masa/yazarlar    POST /masa/yazarlar
-//   POST   /masa/yazarlar/:id/anahtar       yeni giriş linki
+//   POST   /masa/yazarlar/:id/davet         tek kullanımlık davet linki (7 gün)
 //   POST   /masa/yazarlar/:id/durum {aktif}
+//   POST   /masa/yazarlar/:id/hesaplari-coz bağlı google/github hesaplarını ayır
+// yalnızca kurucu (EDITOR_ID)
+//   POST   /masa/yazarlar/:id/rol {rol}     editör yap / yazar yap
+//   POST   /masa/eski-giris {kapali}        ortak yazar şifresini ve editör şifresini kapat
 //
-// gizli değerler: YONETIM_SIFRESI (editör), TURNSTILE_SECRET, YAZI_TOKENI (github)
+// gizli değerler: YONETIM_SIFRESI (eski editör şifresi), YAZAR_SIFRESI (eski ortak şifre), TURNSTILE_SECRET,
+//   YAZI_TOKENI (github), GITHUB_ISTEMCI_ID / GITHUB_ISTEMCI_SIRRI, GOOGLE_ISTEMCI_ID / GOOGLE_ISTEMCI_SIRRI
 // yerelde: .dev.vars içine GELISTIRME=1 ve GITHUB_API=http://localhost:8790 (sahte-github.mjs)
 
 const SINIR = { ad: 60, yorum: 3000, onDakikada: 3, gunde: 20, baslik: 200, yazi: 300000, gorsel: 4 * 1024 * 1024 };
@@ -56,7 +67,10 @@ export default {
       for (const [y, p, f] of YOLLAR) {
         if (y !== yontem) continue;
         const m = yol.match(p);
-        if (m) return cevap(await f(c, ...m.slice(1)));
+        if (m) {
+          const sonuc = await f(c, ...m.slice(1));
+          return sonuc instanceof Response ? sonuc : cevap(sonuc);
+        }
       }
       throw new Hata('bulunamadı.', 404);
     } catch (e) {
@@ -82,6 +96,18 @@ const editorGerek = (kim) => {
   if (girisGerek(kim).rol !== 'editor') throw new Hata('bunu yalnızca editör yapabilir.', 403);
   return kim;
 };
+const kurucuGerek = (kim) => {
+  if (!editorGerek(kim).kurucu) throw new Hata('bunu yalnızca kurucu yapabilir.', 403);
+  return kim;
+};
+// bir editör başka bir editöre ya da kurucuya dokunamaz; yalnızca kurucu ya da kişinin kendisi
+async function hedefDenetle(env, kim, id) {
+  const y = await env.VT.prepare('SELECT id, ad, rol, aktif FROM yazarlar WHERE id = ?').bind(id).first();
+  if (!y) throw new Hata('yazar bulunamadı.', 404);
+  if (id === env.EDITOR_ID && !kim.kurucu) throw new Hata('kurucunun hesabına yalnızca kurucu dokunabilir.', 403);
+  if (y.rol === 'editor' && id !== kim.id && !kim.kurucu) throw new Hata('başka bir editörün hesabını yalnızca kurucu yönetebilir.', 403);
+  return y;
+}
 
 // ===========================================================================
 const YOLLAR = [
@@ -123,6 +149,83 @@ const YOLLAR = [
     return { yorum };
   }],
 
+  // --- hesaplar ------------------------------------------------------------------
+  ['GET', /^\/oturum\/durum$/, async ({ env }) => ({
+    saglayicilar: Object.keys(SAGLAYICILAR).filter((s) => saglayiciHazir(env, s)),
+    eski: await eskiGirisAcik(env),
+  })],
+
+  ['GET', /^\/oturum\/(github|google)\/basla$/, async ({ env, url }, s) => {
+    if (!saglayiciHazir(env, s)) return masayaDon(env, { hata: `${s} ile giriş henüz kurulmadı.` });
+    const davet = url.searchParams.get('davet') || null;
+    await env.VT.prepare("DELETE FROM durumlar WHERE bitis < strftime('%Y-%m-%dT%H:%M:%fZ','now')").run();
+    const durum = rastgele();
+    await env.VT.prepare(
+      "INSERT INTO durumlar (ozet, saglayici, davet, bitis) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+10 minutes'))"
+    ).bind(await ozet(durum), s, davet ? await ozet(davet) : null).run();
+    return Response.redirect(SAGLAYICILAR[s].yetki(env, donusAdresi(url, s), durum), 302);
+  }],
+
+  ['GET', /^\/oturum\/(github|google)\/donus$/, async ({ env, url }, s) => {
+    try {
+      const d = await env.VT.prepare(
+        "DELETE FROM durumlar WHERE ozet = ? AND saglayici = ? AND bitis > strftime('%Y-%m-%dT%H:%M:%fZ','now') RETURNING davet"
+      ).bind(await ozet(url.searchParams.get('state') || ''), s).first();
+      if (!d) throw new Hata('giriş yarıda kaldı ya da çok uzun sürdü. baştan dene.');
+      if (url.searchParams.get('error')) throw new Hata('giriş iptal edildi.');
+      const kod = url.searchParams.get('code');
+      if (!kod) throw new Hata('sağlayıcıdan kod gelmedi. baştan dene.');
+      const kisi = await SAGLAYICILAR[s].kim(env, kod, donusAdresi(url, s));
+
+      let yazarId;
+      if (d.davet) {
+        const dv = await env.VT.prepare(
+          "SELECT yazar FROM davetler WHERE ozet = ? AND kullanildi IS NULL AND bitis > strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+        ).bind(d.davet).first();
+        if (!dv) throw new Hata('bu davet linki kullanılmış ya da süresi dolmuş. editörden yenisini iste.');
+        const bagli = await env.VT.prepare('SELECT yazar FROM hesaplar WHERE saglayici = ? AND dis_id = ?').bind(s, kisi.id).first();
+        if (bagli && bagli.yazar !== dv.yazar) throw new Hata(`bu ${s} hesabı zaten başka bir yazara bağlı.`);
+        await env.VT.batch([
+          env.VT.prepare('INSERT OR REPLACE INTO hesaplar (saglayici, dis_id, yazar, gorunen) VALUES (?, ?, ?, ?)').bind(s, kisi.id, dv.yazar, kisi.gorunen),
+          env.VT.prepare("UPDATE davetler SET kullanildi = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE ozet = ?").bind(d.davet),
+        ]);
+        yazarId = dv.yazar;
+      } else {
+        const h = await env.VT.prepare('SELECT yazar FROM hesaplar WHERE saglayici = ? AND dis_id = ?').bind(s, kisi.id).first();
+        if (!h) throw new Hata(`bu ${s} hesabı henüz bir yazara bağlı değil. editörden davet linki iste.`);
+        yazarId = h.yazar;
+        await env.VT.prepare('UPDATE hesaplar SET gorunen = ? WHERE saglayici = ? AND dis_id = ?').bind(kisi.gorunen, s, kisi.id).run();
+      }
+      const y = await env.VT.prepare('SELECT aktif FROM yazarlar WHERE id = ?').bind(yazarId).first();
+      if (!y?.aktif) throw new Hata('bu yazar devre dışı bırakılmış. editöre yaz.');
+
+      const anahtar = rastgele();
+      await env.VT.batch([
+        env.VT.prepare("DELETE FROM oturumlar WHERE bitis < strftime('%Y-%m-%dT%H:%M:%fZ','now')"),
+        env.VT.prepare("INSERT INTO oturumlar (ozet, yazar, bitis) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+60 days'))").bind(await ozet(anahtar), yazarId),
+      ]);
+      return masayaDon(env, { oturum: anahtar });
+    } catch (e) {
+      if (!(e instanceof Hata)) console.error(e);
+      return masayaDon(env, { hata: e instanceof Hata ? e.message : 'giriş sırasında bir şeyler ters gitti. biraz sonra tekrar dene.' });
+    }
+  }],
+
+  ['POST', /^\/oturum\/cikis$/, async ({ env, istek }) => {
+    const t = (istek.headers.get('authorization') || '').replace(/^Bearer\s+/, '').trim();
+    if (t) await env.VT.prepare('DELETE FROM oturumlar WHERE ozet = ?').bind(await ozet(t)).run();
+    return { tamam: true };
+  }],
+
+  ['GET', /^\/davet\/([\w-]{20,60})$/, async ({ env }, anahtar) => {
+    const d = await env.VT.prepare(
+      `SELECT y.ad FROM davetler d JOIN yazarlar y ON y.id = d.yazar
+       WHERE d.ozet = ? AND d.kullanildi IS NULL AND d.bitis > strftime('%Y-%m-%dT%H:%M:%fZ','now') AND y.aktif = 1`
+    ).bind(await ozet(anahtar)).first();
+    if (!d) throw new Hata('bu davet linki kullanılmış ya da süresi dolmuş. editörden yenisini iste.', 404);
+    return { ad: d.ad };
+  }],
+
   // --- giriş -------------------------------------------------------------------
   ['POST', /^\/giris$/, async ({ env, kim }) => {
     girisGerek(kim);
@@ -135,7 +238,7 @@ const YOLLAR = [
       const { results } = await env.VT.prepare("SELECT id, ad FROM yazarlar WHERE aktif = 1 AND rol != 'editor' AND id != ? ORDER BY ad").bind(env.EDITOR_ID || '').all();
       return { secim: true, yazarlar: results };
     }
-    return { id: kim.id, ad: kim.ad, rol: kim.rol, ortak: !!kim.ortak };
+    return { id: kim.id, ad: kim.ad, rol: kim.rol, kurucu: !!kim.kurucu, ortak: !!kim.ortak, eski: !!kim.eski };
   }],
 
   // --- yazılar -------------------------------------------------------------------
@@ -293,9 +396,15 @@ const YOLLAR = [
       }
     }
     const { results } = await env.VT.prepare(
-      "SELECT id, ad, tanitim, rol, aktif, anahtar IS NOT NULL AS linki_var FROM yazarlar ORDER BY rol = 'editor' DESC, ad"
-    ).all();
-    return { yazarlar: results };
+      `SELECT y.id, y.ad, y.tanitim, y.rol, y.aktif,
+              (SELECT group_concat(h.saglayici || ':' || coalesce(h.gorunen, ''), '|') FROM hesaplar h WHERE h.yazar = y.id) AS hesaplar
+       FROM yazarlar y ORDER BY y.id = ? DESC, y.rol = 'editor' DESC, y.ad`
+    ).bind(env.EDITOR_ID || '').all();
+    for (const y of results) {
+      y.hesaplar = y.hesaplar ? y.hesaplar.split('|').map((h) => { const [saglayici, ...g] = h.split(':'); return { saglayici, gorunen: g.join(':') }; }) : [];
+      y.kurucu = y.id === env.EDITOR_ID;
+    }
+    return { yazarlar: results, eski: await eskiGirisAcik(env), saglayicilar: Object.keys(SAGLAYICILAR).filter((s) => saglayiciHazir(env, s)) };
   }],
 
   ['POST', /^\/masa\/yazarlar$/, async ({ env, kim, govde: g }) => {
@@ -317,20 +426,57 @@ const YOLLAR = [
     return { id };
   }],
 
-  ['POST', /^\/masa\/yazarlar\/([a-z0-9-]+)\/anahtar$/, async ({ env, kim }, id) => {
+  ['POST', /^\/masa\/yazarlar\/([a-z0-9-]+)\/davet$/, async ({ env, kim }, id) => {
     editorGerek(kim);
-    if (id === kim.id && kim.sifreyle) throw new Hata('editör şifreyle girer; kendine link üretmen gerekmez.');
+    const y = await hedefDenetle(env, kim, id);
+    if (!y.aktif) throw new Hata('devre dışı bir yazara davet gönderilemez; önce etkinleştir.');
     const anahtar = rastgele();
-    const r = await env.VT.prepare('UPDATE yazarlar SET anahtar = ? WHERE id = ?').bind(await ozet(anahtar), id).run();
-    if (!r.meta.changes) throw new Hata('yazar bulunamadı.', 404);
+    await env.VT.batch([
+      env.VT.prepare('DELETE FROM davetler WHERE yazar = ? AND kullanildi IS NULL').bind(id),
+      env.VT.prepare("INSERT INTO davetler (ozet, yazar, bitis) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+7 days'))").bind(await ozet(anahtar), id),
+    ]);
     return { anahtar };
   }],
 
   ['POST', /^\/masa\/yazarlar\/([a-z0-9-]+)\/durum$/, async ({ env, kim, govde: g }, id) => {
     editorGerek(kim);
     if (id === kim.id) throw new Hata('kendini devre dışı bırakamazsın; editörsüz defter olmaz.');
-    await env.VT.prepare('UPDATE yazarlar SET aktif = ? WHERE id = ?').bind(g.aktif ? 1 : 0, id).run();
+    await hedefDenetle(env, kim, id);
+    const ops = [env.VT.prepare('UPDATE yazarlar SET aktif = ? WHERE id = ?').bind(g.aktif ? 1 : 0, id)];
+    if (!g.aktif) ops.push(env.VT.prepare('DELETE FROM oturumlar WHERE yazar = ?').bind(id), env.VT.prepare('DELETE FROM davetler WHERE yazar = ?').bind(id));
+    await env.VT.batch(ops);
     return { tamam: true };
+  }],
+
+  ['POST', /^\/masa\/yazarlar\/([a-z0-9-]+)\/hesaplari-coz$/, async ({ env, kim }, id) => {
+    editorGerek(kim);
+    await hedefDenetle(env, kim, id);
+    await env.VT.batch([
+      env.VT.prepare('DELETE FROM hesaplar WHERE yazar = ?').bind(id),
+      env.VT.prepare('DELETE FROM oturumlar WHERE yazar = ?').bind(id),
+    ]);
+    return { tamam: true };
+  }],
+
+  ['POST', /^\/masa\/yazarlar\/([a-z0-9-]+)\/rol$/, async ({ env, kim, govde: g }, id) => {
+    kurucuGerek(kim);
+    if (id === env.EDITOR_ID) throw new Hata('kurucu her zaman editördür.');
+    const rol = g.rol === 'editor' ? 'editor' : 'yazar';
+    const r = await env.VT.prepare('UPDATE yazarlar SET rol = ? WHERE id = ?').bind(rol, id).run();
+    if (!r.meta.changes) throw new Hata('yazar bulunamadı.', 404);
+    return { tamam: true };
+  }],
+
+  ['POST', /^\/masa\/eski-giris$/, async ({ env, kim, govde: g }) => {
+    kurucuGerek(kim);
+    if (g.kapali) {
+      const ben = await env.VT.prepare('SELECT 1 FROM hesaplar WHERE yazar = ?').bind(kim.id).first();
+      if (!ben) throw new Hata('önce kendi google ya da github hesabını bağla; yoksa kapıyı kendine de kapatırsın.');
+      await env.VT.prepare("INSERT OR REPLACE INTO ayarlar (ad, deger) VALUES ('eski_giris', 'kapali')").run();
+    } else {
+      await env.VT.prepare("DELETE FROM ayarlar WHERE ad = 'eski_giris'").run();
+    }
+    return { eski: !g.kapali };
   }],
 ];
 
@@ -342,20 +488,87 @@ async function kimlik(istek, env) {
   if (!b.startsWith('Bearer ')) return null;
   const t = b.slice(7).trim();
   if (!t) return null;
+  const kurucu = env.EDITOR_ID || 'editor';
+  const o = await env.VT.prepare(
+    `SELECT y.id, y.ad, y.rol FROM oturumlar o JOIN yazarlar y ON y.id = o.yazar
+     WHERE o.ozet = ? AND o.bitis > strftime('%Y-%m-%dT%H:%M:%fZ','now') AND y.aktif = 1`
+  ).bind(await ozet(t)).first();
+  if (o) return { ...o, rol: o.id === kurucu ? 'editor' : o.rol, kurucu: o.id === kurucu };
+  if (!(await eskiGirisAcik(env))) return null;
+  return eskiKimlik(istek, env, t);
+}
+
+// ortak yazar şifresi, editör şifresi ve kişisel giriş linkleri: herkes hesabını bağlayınca kurucu kapatır
+async function eskiKimlik(istek, env, t) {
   if (env.YONETIM_SIFRESI && (await esit(t, env.YONETIM_SIFRESI))) {
     const id = env.EDITOR_ID || 'editor';
     await env.VT.prepare("INSERT OR IGNORE INTO yazarlar (id, ad, rol) VALUES (?, ?, 'editor')").bind(id, id).run();
     await env.VT.prepare("UPDATE yazarlar SET rol = 'editor', aktif = 1 WHERE id = ?").bind(id).run();
     const y = await env.VT.prepare('SELECT id, ad FROM yazarlar WHERE id = ?').bind(id).first();
-    return { ...y, rol: 'editor', sifreyle: true };
+    return { ...y, rol: 'editor', kurucu: true, sifreyle: true, eski: true };
   }
   if (env.YAZAR_SIFRESI && (await esit(t, env.YAZAR_SIFRESI))) {
     const secilen = istek.headers.get('x-yazar') || '';
     const y = KIMLIK.test(secilen) ? await env.VT.prepare("SELECT id, ad FROM yazarlar WHERE id = ? AND aktif = 1 AND rol != 'editor'").bind(secilen).first() : null;
-    return y ? { ...y, rol: 'yazar', ortak: true } : { rol: 'secici' };
+    return y ? { ...y, rol: 'yazar', ortak: true, eski: true } : { rol: 'secici' };
   }
   const y = await env.VT.prepare('SELECT id, ad, rol FROM yazarlar WHERE anahtar = ? AND aktif = 1').bind(await ozet(t)).first();
-  return y || null;
+  return y ? { ...y, kurucu: y.id === env.EDITOR_ID, rol: y.id === env.EDITOR_ID ? 'editor' : y.rol, eski: true } : null;
+}
+
+async function eskiGirisAcik(env) {
+  const a = await env.VT.prepare("SELECT deger FROM ayarlar WHERE ad = 'eski_giris'").first();
+  return a?.deger !== 'kapali';
+}
+
+// ===========================================================================
+// google / github ile giriş (oauth). adresler yerelde denemek için değiştirilebilir.
+
+const SAGLAYICILAR = {
+  github: {
+    yetki: (env, donus, durum) =>
+      `${env.GITHUB_OAUTH || 'https://github.com'}/login/oauth/authorize?` +
+      new URLSearchParams({ client_id: env.GITHUB_ISTEMCI_ID, redirect_uri: donus, state: durum, scope: 'read:user', allow_signup: 'true' }),
+    async kim(env, kod, donus) {
+      const r = await fetch(`${env.GITHUB_OAUTH || 'https://github.com'}/login/oauth/access_token`, {
+        method: 'POST',
+        headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'kucukharf-sunucu' },
+        body: JSON.stringify({ client_id: env.GITHUB_ISTEMCI_ID, client_secret: env.GITHUB_ISTEMCI_SIRRI, code: kod, redirect_uri: donus }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!j.access_token) { console.error('github token', r.status, j.error); throw new Hata('github girişi onaylanmadı. baştan dene.'); }
+      const u = await fetch(`${env.GITHUB_API || 'https://api.github.com'}/user`, {
+        headers: { authorization: `Bearer ${j.access_token}`, accept: 'application/vnd.github+json', 'user-agent': 'kucukharf-sunucu' },
+      });
+      const k = await u.json().catch(() => ({}));
+      if (!u.ok || !k.id) throw new Hata('github hesabın okunamadı. baştan dene.');
+      return { id: String(k.id), gorunen: k.login || null };
+    },
+  },
+  google: {
+    yetki: (env, donus, durum) =>
+      `${env.GOOGLE_OAUTH || 'https://accounts.google.com'}/o/oauth2/v2/auth?` +
+      new URLSearchParams({ client_id: env.GOOGLE_ISTEMCI_ID, redirect_uri: donus, state: durum, response_type: 'code', scope: 'openid email', prompt: 'select_account' }),
+    async kim(env, kod, donus) {
+      const r = await fetch(env.GOOGLE_TOKEN || 'https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: env.GOOGLE_ISTEMCI_ID, client_secret: env.GOOGLE_ISTEMCI_SIRRI, code: kod, redirect_uri: donus, grant_type: 'authorization_code' }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!j.access_token) { console.error('google token', r.status, j.error); throw new Hata('google girişi onaylanmadı. baştan dene.'); }
+      const u = await fetch(env.GOOGLE_KULLANICI || 'https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${j.access_token}` } });
+      const k = await u.json().catch(() => ({}));
+      if (!u.ok || !k.sub) throw new Hata('google hesabın okunamadı. baştan dene.');
+      return { id: String(k.sub), gorunen: k.email || null };
+    },
+  },
+};
+const saglayiciHazir = (env, s) => !!(env[`${s.toUpperCase()}_ISTEMCI_ID`] && env[`${s.toUpperCase()}_ISTEMCI_SIRRI`]);
+const donusAdresi = (url, s) => `${url.origin}/oturum/${s}/donus`;
+function masayaDon(env, veri) {
+  const h = new URLSearchParams(veri).toString();
+  return new Response(null, { status: 302, headers: { location: `${env.SITE_ADRES}masa/#${h}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
 }
 
 function sahiplikDenetle(kim, on) {
