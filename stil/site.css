@@ -1,7 +1,7 @@
 /* küçükharfblog
-   fikir: bir okul defterinin sayfası. solda kırmızı kenar çizgisi, çizginin solunda
-   kenar notları (tarih, etiket, yıl), sağında yazı. mürekkep mavi-siyah, bağlantılar
-   mavi tükenmez, vurgu kenar çizgisinin kırmızısı. */
+   fikir: gece kahvesi. solda ince bir kenar çizgisi, çizginin solunda kenar notları
+   (tarih, etiket, yıl), sağında yazı. mürekkep koyu kahve, bağlantılar cezvenin
+   pirinci. karanlık hali asıl hali; gündüzü kremsiz, gri-beyaz bir kağıt. */
 
 @font-face { font-family: "EB Garamond"; src: url("../fontlar/ebgaramond-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "EB Garamond"; src: url("../fontlar/ebgaramond-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
@@ -9,15 +9,15 @@
 @font-face { font-family: "EB Garamond"; src: url("../fontlar/ebgaramond-semibolditalic.woff2") format("woff2"); font-weight: 600; font-style: italic; font-display: swap; }
 
 :root {
-  --kagit: #ffffff;
-  --murekkep: #1b1f2a;     /* mavi-siyah dolma kalem */
-  --kalem: #2740a8;        /* mavi tükenmez: bağlantılar */
-  --cizgi: #d64550;        /* defterin kenar çizgisi */
-  --kirmizi: #c23744;      /* kırmızıyla yazılan şeyler */
-  --gri: #6b6f7d;          /* kenar notları */
-  --soluk: #d3d6de;
-  --secim: #dfe4fb;
-  --cetvel: #cdd6f3;       /* defter çizgileri */
+  --kagit: #f3f3f1;        /* gri-beyaz, krem değil */
+  --murekkep: #251c17;     /* koyu kahve */
+  --kalem: #7a6128;        /* cezvenin pirinci: bağlantılar */
+  --cizgi: #c9b68c;        /* kenar çizgisi: soluk pirinç */
+  --kirmizi: #7d6450;      /* tarih, başlık gibi ikinci vurgu: telve */
+  --gri: #6b625b;          /* kenar notları */
+  --soluk: #dedbd6;
+  --secim: #e9dfc6;
+  --cetvel: #dcd8d2;       /* alan çizgileri */
 
   --govde: 1.1875rem;
   --kenar: 10.5rem;        /* kenar boşluğu genişliği */
@@ -33,21 +33,21 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --kagit: #141826;      /* gece, mürekkep lekesi */
-    --murekkep: #e4e2dc;
-    --kalem: #9fb2ff;
-    --cizgi: #b8424d;
-    --kirmizi: #e8737c;
-    --gri: #9a9dad;
-    --soluk: #343a50;
-    --secim: #2b3462;
-    --cetvel: #2c3552;
+    --kagit: #120e0c;      /* gece kahvesi */
+    --murekkep: #e3d9cf;   /* köpük */
+    --kalem: #cdb072;
+    --cizgi: #5c4b2e;
+    --kirmizi: #b39c84;
+    --gri: #9a8d82;
+    --soluk: #342b25;
+    --secim: #3d321f;
+    --cetvel: #2c241f;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --kagit: #141826; --murekkep: #e4e2dc; --kalem: #9fb2ff; --cizgi: #b8424d;
-  --kirmizi: #e8737c; --gri: #9a9dad; --soluk: #343a50; --secim: #2b3462; --cetvel: #2c3552;
+  --kagit: #120e0c; --murekkep: #e3d9cf; --kalem: #cdb072; --cizgi: #5c4b2e;
+  --kirmizi: #b39c84; --gri: #9a8d82; --soluk: #342b25; --secim: #3d321f; --cetvel: #2c241f;
   color-scheme: dark;
 }
 
@@ -354,9 +354,9 @@ button.ikincil:hover { background: color-mix(in srgb, var(--kalem) 8%, transpare
 }
 
 /* --- kenar notları daha okunur; ışığı aç / kapat düğmesi --- */
-:root { --kenar-yazi: #464a58; --kenar: 12rem; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --kenar-yazi: #c3c6d2; } }
-:root[data-theme="dark"] { --kenar-yazi: #c3c6d2; }
+:root { --kenar-yazi: #4a3f38; --kenar: 12rem; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --kenar-yazi: #c9bdb1; } }
+:root[data-theme="dark"] { --kenar-yazi: #c9bdb1; }
 .kenar:not(.yil-no) { color: var(--kenar-yazi); font-size: 0.95em; line-height: 1.5; }
 .kenar a { text-decoration-color: color-mix(in srgb, var(--kenar-yazi) 45%, transparent); }
 .ust-kenar .slogan { display: block; }
