@@ -22,4 +22,5 @@ export default {
   // boş kalırsa yorumlar ve yazı masası görünmez; site yine çalışır.
   sunucu: 'https://kucukharf-sunucu.emreyldrmofficial.workers.dev',
   turnstile: '0x4AAAAAAGWj3gKl4zwTqgMW', // cloudflare turnstile'daki site key
+  iletisim: 'emreyldrmofficial@gmail.com', // gizlilik sayfasında silme istekleri için
 };

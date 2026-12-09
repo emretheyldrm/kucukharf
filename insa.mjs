@@ -204,6 +204,7 @@ export async function insaEt() {
 
   // yazı masası ve sunucunun okuduğu yazı listesi
   if (ayar.sunucu) await yaz('masa/index.html', sablon.masaSayfasi(ortak));
+  if (ayar.sunucu) await yaz('gizlilik/index.html', sablon.gizlilikSayfasi(ortak));
   await yaz(
     'veri/yazilar.json',
     JSON.stringify(
