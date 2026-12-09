@@ -243,6 +243,10 @@ button:focus-visible { outline: 2px solid var(--kalem); outline-offset: 3px; }
 button:disabled { opacity: 0.55; cursor: default; }
 .yorum-sil { background: none; color: var(--gri); padding: 0; margin-top: 0.3em; font-style: italic; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--gri) 40%, transparent); text-underline-offset: 0.18em; }
 .yorum-sil:hover { background: none; color: var(--kirmizi); }
+.kenar .yorum-sil + .yorum-sil { margin-left: 0.7em; }
+.yazar-eylemleri { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 0.7em; }
+.yazar-eylemleri .yorum-sil { margin-left: 0 !important; }
+@media (max-width: 760px) { .yazar-eylemleri { justify-content: flex-start; } }
 
 .yorum-formu, .giris-formu { margin-top: 2.6rem; }
 .alan { display: block; margin-bottom: 1.1rem; }
@@ -308,6 +312,9 @@ a.masa-yazi:hover { color: var(--kalem); }
 .kilavuz code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.86em; color: var(--murekkep); }
 button.ikincil { background: transparent; color: var(--kalem); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kalem) 50%, transparent); }
 button.ikincil:hover { background: color-mix(in srgb, var(--kalem) 8%, transparent); }
+a.dugme { display: inline-block; color: var(--kagit); background: var(--kalem); padding: 0.38em 1em 0.42em; border-radius: 3px; text-decoration: none; }
+a.dugme:hover { background: color-mix(in srgb, var(--kalem) 85%, var(--murekkep)); }
+.eski-giris { margin-top: 1.6rem; }
 .masa-dugmeler { margin-bottom: 0.6rem; }
 .link-kutusu { margin-top: 1rem; padding: 0.8rem 1rem; border-left: 1.5px solid var(--cizgi); }
 .link-kutusu .gonder { flex-wrap: nowrap; }
