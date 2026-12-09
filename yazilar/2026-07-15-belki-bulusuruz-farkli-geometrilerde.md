@@ -6,7 +6,7 @@ etiket: ["düşünsel"]
 pdf: "belki-bulusuruz-farkli-geometrilerde.pdf"
 ---
 
-öklid, milattan önce üçüncü yüzyılda, beş önerme üzerine bütün geometriyi kurmuştu. dördü tartışmasızdı. bir noktadan bir öklid, milattan önce üçüncü yüzyılda, beş önerme üzerine bütün geometriyi kurmuştu. dördü tartışmasızdı. bir noktadan bir noktaya doğru çizilebilir, her doğru parçası uzatılabilir, gibi gibi… beşincisi de onlar gibi ispatsız kabul edilmiş bir "postülat"tı ama ötekiler kadar apaçık değildi. bugün bilinen hâliyle: bir doğrunun dışındaki bir noktadan, o doğruya paralel yalnızca bir doğru geçer.kabul edilmiş bir cümleydi: bir doğrunun dışındaki bir noktadan, o doğruya paralel yalnızca bir doğru geçer.
+öklid, milattan önce üçüncü yüzyılda, beş önerme üzerine bütün geometriyi kurmuştu. dördü tartışmasızdı. bir noktadan bir noktaya doğru çizilebilir, her doğru parçası uzatılabilir, gibi gibi… beşincisi de onlar gibi ispatsız kabul edilmiş bir "postülat"tı ama ötekiler kadar apaçık değildi. bugün bilinen hâliyle: bir doğrunun dışındaki bir noktadan, o doğruya paralel yalnızca bir doğru geçer.
 
 ```tikz öklid: P’den geçen sayısız doğrudan yalnızca biri ℓ’ye hiç değmez.
 \begin{tikzpicture}[scale=1.25]
