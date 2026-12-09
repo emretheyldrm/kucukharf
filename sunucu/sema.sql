@@ -32,3 +32,40 @@ CREATE TABLE IF NOT EXISTS yorumlar (
 );
 CREATE INDEX IF NOT EXISTS yorumlar_yazi ON yorumlar (yazi, silindi, id);
 CREATE INDEX IF NOT EXISTS yorumlar_iz   ON yorumlar (iz, tarih);
+
+-- hesaplar: google / github kimliğini bir yazara bağlar
+CREATE TABLE IF NOT EXISTS hesaplar (
+  saglayici TEXT NOT NULL,              -- 'github' | 'google'
+  dis_id    TEXT NOT NULL,              -- sağlayıcının değişmeyen kullanıcı numarası
+  yazar     TEXT NOT NULL,
+  gorunen   TEXT,                       -- github kullanıcı adı ya da e-posta (yalnızca editör görür)
+  eklendi   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (saglayici, dis_id)
+);
+CREATE INDEX IF NOT EXISTS hesaplar_yazar ON hesaplar (yazar);
+-- oturumlar: giriş yapınca verilen anahtarın özeti
+CREATE TABLE IF NOT EXISTS oturumlar (
+  ozet  TEXT PRIMARY KEY,
+  yazar TEXT NOT NULL,
+  bitis TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS oturumlar_yazar ON oturumlar (yazar);
+-- davetler: tek kullanımlık, süreli linkler
+CREATE TABLE IF NOT EXISTS davetler (
+  ozet       TEXT PRIMARY KEY,
+  yazar      TEXT NOT NULL,
+  bitis      TEXT NOT NULL,
+  kullanildi TEXT
+);
+-- oauth gidiş-dönüş durumu (10 dakika yaşar)
+CREATE TABLE IF NOT EXISTS durumlar (
+  ozet      TEXT PRIMARY KEY,
+  saglayici TEXT NOT NULL,
+  davet     TEXT,
+  bitis     TEXT NOT NULL
+);
+-- küçük ayarlar: eski_giris = 'kapali'
+CREATE TABLE IF NOT EXISTS ayarlar (
+  ad    TEXT PRIMARY KEY,
+  deger TEXT
+);
