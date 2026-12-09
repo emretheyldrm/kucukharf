@@ -48,7 +48,12 @@ jobs:
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           YAZI_TOKENI: ${{ secrets.YAZI_TOKENI }}
           YAZAR_SIFRESI: ${{ secrets.YAZAR_SIFRESI }}
+          # github, gizli değer adlarının GITHUB_ ile başlamasına izin vermediği için orada GH_ diye saklanıyor
+          GITHUB_ISTEMCI_ID: ${{ secrets.GH_ISTEMCI_ID }}
+          GITHUB_ISTEMCI_SIRRI: ${{ secrets.GH_ISTEMCI_SIRRI }}
+          GOOGLE_ISTEMCI_ID: ${{ secrets.GOOGLE_ISTEMCI_ID }}
+          GOOGLE_ISTEMCI_SIRRI: ${{ secrets.GOOGLE_ISTEMCI_SIRRI }}
         run: |
-          node -e "const e=process.env; require('fs').writeFileSync('gizli.json', JSON.stringify(Object.fromEntries(['YONETIM_SIFRESI','TURNSTILE_SECRET','YAZI_TOKENI','YAZAR_SIFRESI'].filter(k=>e[k]).map(k=>[k,e[k]]))))"
+          node -e "const e=process.env; require('fs').writeFileSync('gizli.json', JSON.stringify(Object.fromEntries(['YONETIM_SIFRESI','TURNSTILE_SECRET','YAZI_TOKENI','YAZAR_SIFRESI','GITHUB_ISTEMCI_ID','GITHUB_ISTEMCI_SIRRI','GOOGLE_ISTEMCI_ID','GOOGLE_ISTEMCI_SIRRI'].filter(k=>e[k]).map(k=>[k,e[k].trim()]))))"
           npx wrangler secret bulk gizli.json
           rm gizli.json
